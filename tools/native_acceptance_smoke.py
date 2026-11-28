@@ -30,6 +30,8 @@ def wait(label, seconds=35):
         if nodes:
             return raw, nodes[0]
         time.sleep(1)
+    (out/"failure-state.xml").write_bytes(raw)
+    (out/"failure-state.png").write_bytes(adb("exec-out","screencap","-p"))
     raise RuntimeError("Expected visible UI label missing: " + label)
 
 def tap(label):
@@ -65,8 +67,21 @@ else:
     raise RuntimeError("Quick course summary did not update")
 capture("02-quick-selected","START RACE")
 tap("START RACE")
-capture("03-active-race","Full map")
-tap("Full map")
+time.sleep(3)
+raw,root=hierarchy()
+(out/"03-after-start.xml").write_bytes(raw)
+(out/"03-after-start.png").write_bytes(adb("exec-out","screencap","-p"))
+# The map button may expose its visible text rather than merged description.
+# Match either exact label, retaining actual post-start evidence on failure.
+map_label = None
+for label in ("Full map", "Map"):
+    if find(root,label):
+        map_label=label
+        break
+if map_label is None:
+    map_label="Full map"
+capture("03-active-race",map_label)
+tap(map_label)
 # Map dialog labels are captured for inspection; do not claim full-map semantics yet.
 time.sleep(2)
 raw,root=hierarchy()
