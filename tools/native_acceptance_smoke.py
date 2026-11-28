@@ -22,10 +22,27 @@ def find(root, label):
     return [n for n in root.iter("node") if n.get("package") == PACKAGE and
             label in (n.get("text"), n.get("content-desc"))]
 
+def dismiss_fullscreen_confirmation(root):
+    # Only acknowledge the exact Android immersive education overlay observed in run 3.
+    nodes=list(root.iter("node"))
+    title=any(n.get("package")=="android" and n.get("resource-id")=="android:id/immersive_cling_title" and n.get("text")=="Viewing full screen" for n in nodes)
+    buttons=[n for n in nodes if n.get("package")=="android" and n.get("resource-id")=="android:id/ok" and n.get("text")=="Got it" and n.get("clickable")=="true"]
+    if not title or len(buttons)!=1:
+        return False
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",buttons[0].attrib["bounds"]))
+    if x2<=x1 or y2<=y1:
+        raise RuntimeError("Invalid fullscreen confirmation bounds")
+    adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+    print("Acknowledged Android fullscreen education overlay",flush=True)
+    return True
+
 def wait(label, seconds=35):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         raw, root = hierarchy()
+        if dismiss_fullscreen_confirmation(root):
+            time.sleep(2)
+            continue
         nodes = find(root, label)
         if nodes:
             return raw, nodes[0]
@@ -73,13 +90,10 @@ raw,root=hierarchy()
 (out/"03-after-start.png").write_bytes(adb("exec-out","screencap","-p"))
 # The map button may expose its visible text rather than merged description.
 # Match either exact label, retaining actual post-start evidence on failure.
-map_label = None
-for label in ("Full map", "Map"):
-    if find(root,label):
-        map_label=label
-        break
-if map_label is None:
-    map_label="Full map"
+if dismiss_fullscreen_confirmation(root):
+    time.sleep(2)
+    raw,root=hierarchy()
+map_label = "Map" if find(root,"Map") and not find(root,"Full map") else "Full map"
 capture("03-active-race",map_label)
 tap(map_label)
 # Map dialog labels are captured for inspection; do not claim full-map semantics yet.
