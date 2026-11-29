@@ -198,11 +198,32 @@ capture("11-resumed-round",round_label)
 capture("12-resumed-action",action)
 if stable_state()!=(round_label,action):
     raise RuntimeError("Resumed decision differs from saved decision")
-if action=="COMPARE OR CHOOSE PATHS":
+# Exercise route discovery over a bounded number of ordinary dice turns.
+# No forced rolls, runtime fixtures, or arbitrary coordinate taps.
+for turn in range(8):
+    round_label,action=stable_state()
+    if action=="COMPARE OR CHOOSE PATHS":
+        capture("13-pending-route",action)
+        tap(action)
+        deadline=time.monotonic()+35
+        while time.monotonic()<deadline:
+            raw,root=hierarchy()
+            counts=[n.get("text") for n in root.iter("node") if n.get("package")==PACKAGE and re.fullmatch(r"[23] paths · [1-6] steps? left",n.get("text") or "")]
+            if len(counts)==1 and find(root,"Back to board"):
+                capture("14-route-comparison",counts[0])
+                results.append({"scene":"14-route-comparison","status":"legal route count and remaining steps visible","summary":counts[0]})
+                (out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
+                break
+            time.sleep(1)
+        else:
+            (out/"failure-state.xml").write_bytes(raw)
+            (out/"failure-state.png").write_bytes(adb("exec-out","screencap","-p"))
+            raise RuntimeError("Route comparison not confirmed")
+        break
     tap(action)
-    time.sleep(2)
-    raw,root=hierarchy()
-    (out/"13-route-dialog-attempt.xml").write_bytes(raw)
-    (out/"13-route-dialog-attempt.png").write_bytes(adb("exec-out","screencap","-p"))
-    results.append({"scene":"13-route-dialog-attempt","status":"route comparison tapped; review evidence before choosing"})
-(out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
+    # Wait for initial animation to clear before locating the next stable action.
+    time.sleep(8)
+else:
+    results.append({"scene":"route-comparison","status":"not encountered within eight additional rolls; not verified"})
+    (out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
+    raise RuntimeError("Route coverage not achieved in bounded gameplay sequence")
