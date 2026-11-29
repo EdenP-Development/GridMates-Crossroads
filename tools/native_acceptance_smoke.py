@@ -164,3 +164,22 @@ else:
     (out/"failure-state.xml").write_bytes(raw)
     (out/"failure-state.png").write_bytes(adb("exec-out","screencap","-p"))
     raise RuntimeError("First roll did not change initial ready state")
+
+# Verify the observed completed human/AI round before testing process restart.
+capture("08-round-two","Round 2 · Your turn")
+capture("09-pre-restart","ROLL THE DIE")
+# Force-stop only the disposable QA package; never clear data.
+adb("shell","am","force-stop",PACKAGE)
+time.sleep(2)
+adb("shell","am","start","-W","-n",PACKAGE+"/com.playereden.gridmates.crossroads.MainActivity")
+time.sleep(5)
+# Accept automatic resume or discover the actual resume control from evidence.
+raw,root=hierarchy()
+(out/"10-relaunch.xml").write_bytes(raw)
+(out/"10-relaunch.png").write_bytes(adb("exec-out","screencap","-p"))
+for label in ("CONTINUE RACE","Continue race","Resume race","RESUME RACE","CONTINUE"):
+    if find(root,label):
+        tap(label)
+        break
+capture("11-resumed-round-two","Round 2 · Your turn")
+capture("12-resumed-roll-ready","ROLL THE DIE")
