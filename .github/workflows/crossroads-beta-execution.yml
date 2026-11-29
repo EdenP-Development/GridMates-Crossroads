@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   build:
-    if: github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == 'f99409374beb652f3661e872813c8bd392e57427' && github.event.head_commit.message == 'BETA-ITCH-08B: execute reviewed frozen Beta 1 signing candidate' && github.run_attempt == 1
+    if: >-
+      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == '936ab202e74a792549148c1b27f94a3e7aeaee40' && github.event.head_commit.message == 'Correct Crossroads beta signing workflow YAML' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 35
     outputs:
@@ -93,7 +94,8 @@ jobs:
           if-no-files-found: error
   sign:
     needs: build
-    if: github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == 'f99409374beb652f3661e872813c8bd392e57427' && github.event.head_commit.message == 'BETA-ITCH-08B: execute reviewed frozen Beta 1 signing candidate' && github.run_attempt == 1
+    if: >-
+      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == '936ab202e74a792549148c1b27f94a3e7aeaee40' && github.event.head_commit.message == 'Correct Crossroads beta signing workflow YAML' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
