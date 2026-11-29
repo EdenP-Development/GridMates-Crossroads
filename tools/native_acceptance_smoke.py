@@ -165,15 +165,28 @@ else:
     (out/"failure-state.png").write_bytes(adb("exec-out","screencap","-p"))
     raise RuntimeError("First roll did not change initial ready state")
 
-# Verify the observed completed human/AI round before testing process restart.
-capture("08-round-two","Round 2 · Your turn")
-capture("09-pre-restart","ROLL THE DIE")
-# Force-stop only the disposable QA package; never clear data.
+# Run 7 reached a legal pending route decision, not a failed race.
+# Preserve whichever stable human decision the dice actually produced.
+def stable_state():
+    deadline=time.monotonic()+90
+    while time.monotonic()<deadline:
+        raw,root=hierarchy()
+        rounds=[n.get("text") for n in root.iter("node") if n.get("package")==PACKAGE and re.fullmatch(r"Round \d+ · Your turn",n.get("text") or "")]
+        actions=[label for label in ("ROLL THE DIE","COMPARE OR CHOOSE PATHS") if find(root,label)]
+        if len(set(rounds))==1 and len(actions)==1:
+            return rounds[0],actions[0]
+        time.sleep(2)
+    (out/"failure-state.xml").write_bytes(raw)
+    (out/"failure-state.png").write_bytes(adb("exec-out","screencap","-p"))
+    raise RuntimeError("No stable human decision found")
+
+round_label,action=stable_state()
+capture("08-stable-human-turn",round_label)
+capture("09-pre-restart",action)
 adb("shell","am","force-stop",PACKAGE)
 time.sleep(2)
 adb("shell","am","start","-W","-n",PACKAGE+"/com.playereden.gridmates.crossroads.MainActivity")
 time.sleep(5)
-# Accept automatic resume or discover the actual resume control from evidence.
 raw,root=hierarchy()
 (out/"10-relaunch.xml").write_bytes(raw)
 (out/"10-relaunch.png").write_bytes(adb("exec-out","screencap","-p"))
@@ -181,5 +194,15 @@ for label in ("CONTINUE RACE","Continue race","Resume race","RESUME RACE","CONTI
     if find(root,label):
         tap(label)
         break
-capture("11-resumed-round-two","Round 2 · Your turn")
-capture("12-resumed-roll-ready","ROLL THE DIE")
+capture("11-resumed-round",round_label)
+capture("12-resumed-action",action)
+if stable_state()!=(round_label,action):
+    raise RuntimeError("Resumed decision differs from saved decision")
+if action=="COMPARE OR CHOOSE PATHS":
+    tap(action)
+    time.sleep(2)
+    raw,root=hierarchy()
+    (out/"13-route-dialog-attempt.xml").write_bytes(raw)
+    (out/"13-route-dialog-attempt.png").write_bytes(adb("exec-out","screencap","-p"))
+    results.append({"scene":"13-route-dialog-attempt","status":"route comparison tapped; review evidence before choosing"})
+(out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
