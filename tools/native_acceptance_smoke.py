@@ -271,3 +271,56 @@ capture("16-post-route-turn",next_round)
 capture("17-post-route-action",next_action)
 results.append({"scene":"route-continuation","round":next_round,"action":next_action,"status":"subsequent stable human decision reached"})
 (out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
+
+# End-to-end completion: use only enabled visible actions, bounded by time and count.
+def choose_visible_route(root):
+    parents={child:parent for parent in root.iter("node") for child in parent}
+    cards=[]
+    for node in root.iter("node"):
+        if node.get("package")!=PACKAGE or node.get("text") not in ("Low risk","Medium risk","Moderate risk","High risk"):
+            continue
+        card=parents.get(node)
+        while card is not None and card.get("clickable")!="true":
+            card=parents.get(card)
+        if card is not None and card.get("enabled")=="true" and card not in cards and any(re.search(r"spaces? to Finish",n.get("text") or "") for n in card.iter("node")):
+            cards.append(card)
+    if not cards:
+        return False
+    card=next((c for c in cards if any(n.get("text")=="Low risk" for n in c.iter("node"))),cards[0])
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",card.attrib["bounds"]))
+    if x2<=x1 or y2<=y1:
+        raise RuntimeError("Empty route card bounds")
+    adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+    return True
+
+deadline=time.monotonic()+600
+actions=0
+while time.monotonic()<deadline and actions<48:
+    raw,root=hierarchy()
+    if find(root,"JOURNEY COMPLETE") and find(root,"RACE AGAIN"):
+        break
+    if find(root,"SEE RACE RESULTS"):
+        tap("SEE RACE RESULTS")
+    elif choose_visible_route(root):
+        pass
+    elif any(n.get("enabled")=="true" for n in find(root,"COMPARE OR CHOOSE PATHS")):
+        tap("COMPARE OR CHOOSE PATHS")
+    elif any(n.get("enabled")=="true" for n in find(root,"ROLL THE DIE")):
+        tap("ROLL THE DIE")
+    else:
+        time.sleep(2)
+        continue
+    actions+=1
+    time.sleep(7)
+else:
+    (out/"failure-state.xml").write_bytes(raw)
+    (out/"failure-state.png").write_bytes(adb("exec-out","screencap","-p"))
+    raise RuntimeError("Race completion not reached within bounded natural play")
+capture("18-journey-complete","JOURNEY COMPLETE")
+capture("19-results-rematch-control","RACE AGAIN")
+tap("RACE AGAIN")
+capture("20-rematch-round-one","Round 1 · Your turn")
+capture("21-rematch-ready","Ready for your first move")
+capture("22-rematch-roll","ROLL THE DIE")
+results.append({"scene":"completion-rematch","actions":actions,"status":"results displayed and fresh human turn verified; lifetime stats not independently checked"})
+(out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
