@@ -227,3 +227,47 @@ else:
     results.append({"scene":"route-comparison","status":"not encountered within eight additional rolls; not verified"})
     (out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
     raise RuntimeError("Route coverage not achieved in bounded gameplay sequence")
+
+# Select a genuinely enabled route card using its text and clickable ancestor.
+# Prefer the observed low-risk Brook Walk when available, otherwise the
+# first card in the route sheet with an explicit risk label.
+raw,root=hierarchy()
+parents={child:parent for parent in root.iter("node") for child in parent}
+cards=[]
+for node in root.iter("node"):
+    if node.get("package")!=PACKAGE or node.get("text") not in ("Low risk","Medium risk","Moderate risk","High risk"):
+        continue
+    card=parents.get(node)
+    while card is not None and card.get("clickable")!="true":
+        card=parents.get(card)
+    if card is None or card.get("enabled")!="true" or card in cards:
+        continue
+    if any(re.search(r"spaces? to Finish",n.get("text") or "") for n in card.iter("node")):
+        cards.append(card)
+if len(cards) not in (2,3):
+    raise RuntimeError("Could not identify all enabled route cards")
+chosen=next((card for card in cards if any(n.get("text")=="Brook Walk" for n in card.iter("node"))),cards[0])
+labels=[n.get("text") for n in chosen.iter("node") if n.get("text")]
+if not labels:
+    raise RuntimeError("Route card has no text")
+x1,y1,x2,y2=map(int,re.findall(r"\d+",chosen.attrib["bounds"]))
+if x2<=x1 or y2<=y1:
+    raise RuntimeError("Route card has empty bounds")
+results.append({"scene":"route-selection","selected_card":labels})
+(out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
+adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+time.sleep(5)
+raw,root=hierarchy()
+(out/"15-after-route.xml").write_bytes(raw)
+(out/"15-after-route.png").write_bytes(adb("exec-out","screencap","-p"))
+# The next stable player decision must be reachable, and the exact old
+# comparison summary must no longer be present. Do not claim route legality
+# or movement correctness solely from dismissal.
+next_round,next_action=stable_state()
+raw,root=hierarchy()
+if find(root,counts[0]):
+    raise RuntimeError("Original route comparison still visible")
+capture("16-post-route-turn",next_round)
+capture("17-post-route-action",next_action)
+results.append({"scene":"route-continuation","round":next_round,"action":next_action,"status":"subsequent stable human decision reached"})
+(out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
