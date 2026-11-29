@@ -105,3 +105,35 @@ if not any(n.get("package")==PACKAGE for n in root.iter("node")):
 (out/"04-map-attempt.png").write_bytes(adb("exec-out","screencap","-p"))
 results.append({"scene":"04-map-attempt","status":"tap executed; visual and hierarchy review required"})
 (out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
+
+# Run 4 captured exact map and board labels. Require map dialog, not just package.
+capture("04-full-map","FULL MAP")
+tap("BACK TO THE TRAIL")
+capture("05-returned-board","ROLL THE DIE")
+# The in-game camera lesson is distinct from Android's immersive overlay.
+raw,root=hierarchy()
+if find(root,"Explore the board") and find(root,"Got it"):
+    tap("Got it")
+capture("06-before-roll","ROLL THE DIE")
+raw,root=hierarchy()
+if not find(root,"Ready for your first move"):
+    raise RuntimeError("Expected fresh race before first roll")
+tap("ROLL THE DIE")
+deadline=time.monotonic()+75
+while time.monotonic()<deadline:
+    raw,root=hierarchy()
+    if not find(root,"Ready for your first move") and any(n.get("package")==PACKAGE for n in root.iter("node")):
+        # Evidence of changed UI only; motion, legality and persistence reviewed separately.
+        time.sleep(3)
+        raw,root=hierarchy()
+        if not find(root,"Ready for your first move"):
+            (out/"07-after-roll.xml").write_bytes(raw)
+            (out/"07-after-roll.png").write_bytes(adb("exec-out","screencap","-p"))
+            results.append({"scene":"07-after-roll","status":"initial ready label changed; inspect actual turn state"})
+            (out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
+            break
+    time.sleep(1)
+else:
+    (out/"failure-state.xml").write_bytes(raw)
+    (out/"failure-state.png").write_bytes(adb("exec-out","screencap","-p"))
+    raise RuntimeError("First roll did not change initial ready state")
