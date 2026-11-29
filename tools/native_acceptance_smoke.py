@@ -70,7 +70,34 @@ def capture(name,label):
     results.append({"scene":name,"expected_visible_label":label})
     (out/"interaction-receipt.json").write_text(json.dumps(results,indent=2)+"\n")
 
+def recover_launcher_anr():
+    # Run 5 captured a Pixel Launcher ANR, not a Crossroads ANR.
+    # Recover only before the first interaction, never during a saved race.
+    for attempt in range(2):
+        raw,root=hierarchy()
+        nodes=list(root.iter("node"))
+        title=any(n.get("package")=="android" and n.get("text")=="Pixel Launcher isn't responding" for n in nodes)
+        if not title:
+            return
+        buttons=[n for n in nodes if n.get("package")=="android" and n.get("text")=="Close app" and n.get("clickable")=="true"]
+        (out/f"startup-launcher-anr-{attempt}.xml").write_bytes(raw)
+        (out/f"startup-launcher-anr-{attempt}.png").write_bytes(adb("exec-out","screencap","-p"))
+        if len(buttons)!=1:
+            raise RuntimeError("Launcher ANR detected but close control ambiguous")
+        x1,y1,x2,y2=map(int,re.findall(r"\d+",buttons[0].attrib["bounds"]))
+        if x2<=x1 or y2<=y1:
+            raise RuntimeError("Invalid launcher ANR button bounds")
+        adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+        time.sleep(4)
+        adb("shell","am","start","-W","-n",PACKAGE+"/com.playereden.gridmates.crossroads.MainActivity")
+        time.sleep(8)
+        print("Recovered exact Pixel Launcher ANR before gameplay",flush=True)
+    raw,root=hierarchy()
+    if any(n.get("package")=="android" and n.get("text")=="Pixel Launcher isn't responding" for n in root.iter("node")):
+        raise RuntimeError("Repeated Pixel Launcher ANR; emulator unstable")
+
 results=[]
+recover_launcher_anr()
 capture("01-home","START RACE")
 tap("Brookside Dash, Quick")
 # Selection confirmed by the persistent summary or course description containing Brookside.
