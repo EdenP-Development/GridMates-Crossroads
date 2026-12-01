@@ -1,3 +1,13 @@
+# BETA-AUDIO-02.01–02 — Shared soundtrack production completed
+
+## Tabletop Strategy runtime v0.1 — verified recovery and production derivatives (2026-12-01)
+
+All six conversation-uploaded masters independently rehashed against manifest and all six owner-only Drive copies downloaded and byte-compared to those originals: 6/6 identical. Source duration 838.04s; actual source total 15508098 bytes. FFmpeg 7.1.5-0+deb13u1 two-pass loudnorm I=-20 TP=-2 LRA=11, AAC-LC stereo 48kHz 128kbps target, metadata stripped/faststart. Six runtime files 13669399 bytes total, measured integrated -20.05 to -20.03 LUFS, true peaks -8.31 to -5.84 dBTP. Runtime archive GridMates-Tabletop-Strategy-Runtime-v0.1.zip includes six files, prepare.py conversion recipe and receipt.json exact per-track measurements and hashes. ZIP 13548650 bytes, SHA256 e8f5c886cedb81881d23a4a8075ed33aa803ff9be77ffa2d58bc276099875fcd; CRC and individual member hashes checked; private Drive upload owner-only, downloaded archive hash and CRC matched. Manifest commit e7ecd12d91fa5d1ba966d706f21403d1863ddd68 records all derivatives. Recover from existing GridMates Tabletop Strategy Masters folder inside private Eden Practical archive; no private URLs or binaries in public hub. Tabletop Treasury main theme preferred. Crossroads first adoption, Grid Hunt separately: stable IDs, explicit import/hash verification at build, bundled offline assets, no public import UI, truthful Music Corner state, lifecycle/focus, settings preservation, physical listening/upgrade. No game runtime edits, no signing, no publication approval. Rights owner attested; final publication review and private provenance records still pending. Do not re-encode or duplicate the already verified library unless revision intentionally changes.
+
+Next BETA-AUDIO-02.03: inspect Sudoku production Music Corner/reference player and existing Crossroads audio exact 4948e5d, implement private offline soundtrack adoption with exact asset checks and safe transport. Preserve placeholder only as explicitly labeled development fallback; do not bundle it as seventh released track. Continue semantic sound cues, engagement/polish audits, signed higher-version owner playtest. Build3004 retained; no public release/merge.
+
+---
+
 # BETA-AUDIO-01.09 — Six-track soundtrack intake complete
 
 ## Tabletop Strategy Vol. 1 — six-candidate intake complete (2026-12-01)
