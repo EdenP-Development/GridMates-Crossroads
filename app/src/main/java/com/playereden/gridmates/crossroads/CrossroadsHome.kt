@@ -657,7 +657,8 @@ internal fun CrossroadsHomeScreen(
                                 showAppearancePicker = false
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
