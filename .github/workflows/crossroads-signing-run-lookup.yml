@@ -1,0 +1,35 @@
+name: Crossroads signing run lookup
+on:
+  pull_request:
+    branches: [release/beta-1-candidate]
+    paths: ['.github/workflows/crossroads-signing-run-lookup.yml']
+permissions:
+  actions: read
+jobs:
+  lookup:
+    if: github.repository == 'EdenP-Development/GridMates-Crossroads' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/beta-1-native-acceptance'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Find existing signing execution without accessing signing secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" \
+            -f branch=release/beta-1-signing-execution \
+            -f event=push \
+            -f head_sha=4a28f68ca34e27496a93cb3c05d7dec6f42a952e \
+            -F per_page=100 \
+            --jq '{total_count,workflow_runs:[.workflow_runs[] | {id,name,head_sha,event,status,conclusion,html_url,run_number}]}' | tee lookup.json
+          echo 'Existing signing run lookup (read-only):' >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+          cat lookup.json >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Crossroads-signing-run-lookup
+          path: lookup.json
+          retention-days: 7
+          if-no-files-found: error
