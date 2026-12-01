@@ -393,6 +393,7 @@ private fun CrossroadsApp(
         session = null
     }
     var rollingFace by remember(game) { mutableIntStateOf(1) }
+    var settledFace by remember(game) { mutableStateOf<Int?>(null) }
     val rollingTilt by animateFloatAsState(
         targetValue = if (rollingDie) {
             when (rollingFace % 4) { 0 -> -12f; 1 -> 9f; 2 -> 13f; else -> -8f }
@@ -460,14 +461,23 @@ private fun CrossroadsApp(
                             persistGame(game)
                         }
                         cameraTrackIndex = PresentationPacing.mover(before, game.snapshot())
-                        transitionDelay = PresentationPacing.waitForMovement(before, game.snapshot(), speed)
+                        transitionDelay = PresentationPacing.waitForMovement(before, game.snapshot(), rollSpeed)
                         turnReady = false
+                        // The actual rolled face is available only after the engine action.
+                        // Display it during the opening part of travel; never reroll or defer persistence.
+                        settledFace = game.snapshot().die
                         revision++
                     }
                 }
             }
             rollingDie = false
             queuedLabRoll = null
+        }
+    }
+    LaunchedEffect(game, settledFace, revision) {
+        if (settledFace != null) {
+            delay(if (speed == PresentationSpeed.COZY) 650L else 180L)
+            settledFace = null
         }
     }
     val actionScroll = rememberScrollState()
@@ -1012,7 +1022,7 @@ private fun CrossroadsApp(
             // Die anticipation takes place over the world, not in a dialog.
             // The engine still rolls once after this decorative preview.
             AnimatedVisibility(
-                visible = rollingDie && state.phase == Phase.ROLL && localIsCurrentSeat,
+                visible = (rollingDie && state.phase == Phase.ROLL && localIsCurrentSeat) || settledFace != null,
                 modifier = Modifier.align(Alignment.Center).offset(y = (-82).dp),
                 enter = fadeIn(tween(durationMillis = 95)),
                 exit = fadeOut(tween(durationMillis = 120))
@@ -1023,7 +1033,7 @@ private fun CrossroadsApp(
                     border = androidx.compose.foundation.BorderStroke(3.dp, Color(0xFFD9B776)),
                     shadowElevation = 14.dp,
                     modifier = Modifier.semantics {
-                        contentDescription = "Rolling travel die"
+                        contentDescription = settledFace?.let { "Rolled $it" } ?: "Rolling travel die"
                     }
                 ) {
                     Column(
@@ -1031,13 +1041,13 @@ private fun CrossroadsApp(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        DieFace(rollingFace,
+                        DieFace(settledFace ?: rollingFace,
                             modifier = Modifier.size(66.dp).graphicsLayer {
                                 rotationZ = rollingTilt
                             },
                             announceFace = false)
                         Text(
-                            when (queuedLabRoll) {
+                            settledFace?.let { "ROLLED $it" } ?: when (queuedLabRoll) {
                                 LabRoll.STEADY -> "STEADY"
                                 LabRoll.PUSH -> "PUSH"
                                 else -> "ROLLING…"
