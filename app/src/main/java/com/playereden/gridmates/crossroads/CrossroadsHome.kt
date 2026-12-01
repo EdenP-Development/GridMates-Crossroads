@@ -696,7 +696,7 @@ internal fun CrossroadsHomeScreen(
                     Text("SAVING YOUR PROGRESS", color = Ink,
                         fontWeight = FontWeight.SemiBold)
                     Text("Current offline matches and your local win and match counts are stored on this device. No account or cloud sync is required. Clearing app storage or uninstalling can erase this progress.")
-                    Text("Make a portable backup before switching from QA to the public app. Choose a safe location for the JSON file; it is readable text, not an encrypted backup.")
+                    Text("Make a portable backup before changing devices or reinstalling the app. Choose a safe location for the JSON file; it is readable text, not an encrypted backup.")
                     OutlinedButton(
                         onClick = { showAbout = false; onExportProgress() },
                         modifier = Modifier.fillMaxWidth()
