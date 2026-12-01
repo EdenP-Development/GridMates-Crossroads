@@ -8,7 +8,7 @@ permissions:
 jobs:
   build:
     if: >-
-      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == '936ab202e74a792549148c1b27f94a3e7aeaee40' && github.event.head_commit.message == 'Correct Crossroads beta signing workflow YAML' && github.run_attempt == 1
+      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == '0cb9bb0d7b87c99d0f93e040a1a43f6a964c00b3' && github.event.head_commit.message == 'Sign reviewed Crossroads visual refinement candidate' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 35
     outputs:
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f99409374beb652f3661e872813c8bd392e57427
+          ref: ac7e78b009cc8f8038271b35fc4135e1ff904586
           persist-credentials: false
       - name: Verify and import original artwork if candidate archives are present
         shell: bash
@@ -58,6 +58,7 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]
           code=$((3000 + GITHUB_RUN_NUMBER))
+          (( code > 3002 ))
           echo "beta_code=$code" >> "$GITHUB_OUTPUT"
           sdkmanager_bin="$(command -v sdkmanager || true)"
           if [[ -z "$sdkmanager_bin" && -n "${ANDROID_HOME:-}" ]]; then
@@ -74,7 +75,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$unsigned" | tee /tmp/crossroads-release-badging.txt
           grep -F "package: name='com.playereden.gridmates.crossroads'" /tmp/crossroads-release-badging.txt
-          grep -F "application-label:'GridMates: Crossroads'" /tmp/crossroads-release-badging.txt
+          grep -F "application-label:'Crossroads'" /tmp/crossroads-release-badging.txt
           "$tools/aapt" dump permissions "$unsigned" | tee /tmp/crossroads-release-permissions.txt
           if grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE)" /tmp/crossroads-release-permissions.txt; then
             echo "ERROR: offline public APK requests network permissions." >&2
@@ -95,13 +96,13 @@ jobs:
   sign:
     needs: build
     if: >-
-      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == '936ab202e74a792549148c1b27f94a3e7aeaee40' && github.event.head_commit.message == 'Correct Crossroads beta signing workflow YAML' && github.run_attempt == 1
+      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == '0cb9bb0d7b87c99d0f93e040a1a43f6a964c00b3' && github.event.head_commit.message == 'Sign reviewed Crossroads visual refinement candidate' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       BETA_CODE: ${{ needs.build.outputs.beta_code }}
       UNSIGNED_SHA: ${{ needs.build.outputs.unsigned_sha }}
-      REVIEWED_SOURCE: f99409374beb652f3661e872813c8bd392e57427
+      REVIEWED_SOURCE: ac7e78b009cc8f8038271b35fc4135e1ff904586
     steps:
       - uses: actions/setup-java@v4
         with:
@@ -127,7 +128,7 @@ jobs:
           set -euo pipefail
           [[ "$UNSIGNED_SHA" =~ ^[a-f0-9]{64}$ ]]
           [[ "$BETA_CODE" =~ ^[0-9]+$ ]]
-          (( BETA_CODE > 2002 ))
+          (( BETA_CODE > 3002 ))
           unsigned=unsigned-input/app-release-unsigned.apk
           test -f "$unsigned" && test ! -L "$unsigned"
           echo "$UNSIGNED_SHA  $unsigned" | sha256sum -c -
@@ -164,7 +165,7 @@ jobs:
           grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT_SHA256" "$private_dir/verified.txt"
           "$tools/aapt" dump badging "$apk" | tee "$private_dir/badging.txt"
           grep -F "package: name='com.playereden.gridmates.crossroads' versionCode='$BETA_CODE' versionName='0.1.0'" "$private_dir/badging.txt"
-          grep -F "application-label:'GridMates: Crossroads'" "$private_dir/badging.txt"
+          grep -F "application-label:'Crossroads'" "$private_dir/badging.txt"
           "$tools/aapt" dump permissions "$apk" > "$private_dir/permissions.txt"
           if grep -E 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE)' "$private_dir/permissions.txt"; then
             echo "Unexpected network permissions in signed beta."
