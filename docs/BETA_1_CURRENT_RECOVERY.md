@@ -1,3 +1,9 @@
+# BETA-AUDIO-01.06 — Third shared soundtrack candidate
+
+Owner supplied Race Across the Map.m4a. tabletop-03 rotation candidate; source measured via ffprobe 150.60s Opus stereo 48kHz, 2831919 bytes, SHA256 2fecf24ce80ccc3aabff869dddc66f347ca8f12eb0fc6fdbf8ccd927e4012089. Uploaded original to existing private Tabletop Strategy master folder; Drive metadata confirms size and owner-only permissions. Remote byte rehash pending. Existing standing Suno Pro owner attestation applies; no additional subscription reconfirmation required unless circumstances change. Hub manifest commit 60fa6ecf309a4e0f21c91a264a8fc7a0ca178f38. Three candidates total 389.72s. No final audition approval, runtime derivative, integration or publication. Next complementary calmer rustic exploration cue. Preserve 3004 and validated audio prototype 4948e5d. 
+
+---
+
 # BETA-AUDIO-01.05 — Second shared track and entitlement
 
 ## Tabletop Strategy owner entitlement and second candidate — 2026-12-01
