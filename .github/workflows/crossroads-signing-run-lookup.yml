@@ -20,7 +20,7 @@ jobs:
           gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" \
             -f branch=release/beta-1-signing-execution \
             -f event=push \
-            -f head_sha=0cb9bb0d7b87c99d0f93e040a1a43f6a964c00b3 \
+            -f head_sha=b5702f10405ac4c852dd5a4572ee589e7c8ff788 \
             -F per_page=100 \
             --jq '{total_count,workflow_runs:[.workflow_runs[] | {id,name,head_sha,event,status,conclusion,html_url,run_number}]}' | tee lookup.json
           echo 'Existing signing run lookup (read-only):' >> "$GITHUB_STEP_SUMMARY"
