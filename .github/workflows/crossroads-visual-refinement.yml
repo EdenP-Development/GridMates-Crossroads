@@ -86,7 +86,7 @@ jobs:
             adb exec-out screencap -p > native-evidence/launch.png
             adb shell uiautomator dump /sdcard/crossroads-launch.xml
             adb pull /sdcard/crossroads-launch.xml native-evidence/launch.xml
-            python3 acceptance-harness/tools/native_acceptance_smoke.py native-evidence
+            python3 tools/visual_refinement_smoke.py native-evidence
       - name: Validate capture
         run: |
           python3 -c "from pathlib import Path; p=Path('native-evidence/launch.png'); assert p.stat().st_size > 10000 and p.read_bytes()[:8] == bytes.fromhex('89504e470d0a1a0a')"
