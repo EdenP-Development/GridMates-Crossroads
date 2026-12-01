@@ -107,7 +107,7 @@ android {
         versionName = "0.1.0"
         // Public-facing label by default. The .qa build overrides it below.
         // This does NOT configure or authorize a production-signed release.
-        resValue("string", "app_name", "GridMates: Crossroads")
+        resValue("string", "app_name", "Crossroads")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

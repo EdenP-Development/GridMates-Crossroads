@@ -1,0 +1,245 @@
+package com.playereden.gridmates.crossroads
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.SoundPool
+import android.media.MediaPlayer
+import android.os.Handler
+import android.os.Looper
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.exp
+import kotlin.math.sin
+
+/** Original synthesized tabletop cues. No downloads, sampled recordings or game RNG. */
+internal enum class TabletopCue(val notes: List<Int>, val durationMs: Int) {
+    CLICK(listOf(540), 65),
+    ROLL(listOf(280, 410, 330, 490), 320),
+    SETTLE(listOf(220, 490), 105),
+    STEP(listOf(380), 75),
+    LAND(listOf(260, 520), 130),
+    FORK(listOf(523, 659), 250),
+    BENEFIT(listOf(523, 659, 784), 390),
+    HAZARD(listOf(330, 220), 290),
+    MISCHIEF(listOf(660, 440, 587), 330),
+    FINISH(listOf(523, 659, 784, 1047), 560)
+}
+
+internal object TabletopWave {
+    fun pcm(cue: TabletopCue): ShortArray {
+        val rate = 22050
+        val count = rate * cue.durationMs / 1000
+        val segment = count / cue.notes.size
+        return ShortArray(count) { i ->
+            val note = (i / segment).coerceAtMost(cue.notes.lastIndex)
+            val t = (i % segment).toDouble() / rate
+            val f = cue.notes[note].toDouble()
+            val envelope = (t * 450).coerceAtMost(1.0) * exp(-t * 34)
+            val wave = sin(2 * Math.PI * f * t) + .28 * sin(2 * Math.PI * f * 2.37 * t)
+            (wave * envelope * 10500).toInt().coerceIn(-32767, 32767).toShort()
+        }
+    }
+
+    fun wav(cue: TabletopCue): ByteArray {
+        return wav(pcm(cue))
+    }
+
+    fun wav(pcm: ShortArray): ByteArray {
+        val b = ByteBuffer.allocate(44 + pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()).putInt(36 + pcm.size * 2)
+        b.put("WAVEfmt ".toByteArray()).putInt(16).putShort(1.toShort()).putShort(1.toShort())
+        b.putInt(22050).putInt(44100).putShort(2.toShort()).putShort(16.toShort())
+        b.put("data".toByteArray()).putInt(pcm.size * 2)
+        pcm.forEach { b.putShort(it) }
+        return b.array()
+    }
+}
+
+/** Original 32-second repeating miniature, composed for this game.
+ * Four eight-second phrases; gently plucked chord tones over a soft bass.
+ * Every note envelope reaches zero before the loop boundary. */
+internal object WoodlandMusic {
+    const val RATE = 22050
+    const val SECONDS = 32
+    private val chords = arrayOf(
+        intArrayOf(48, 60, 64, 67), intArrayOf(45, 57, 60, 64),
+        intArrayOf(53, 60, 65, 69), intArrayOf(43, 59, 62, 67),
+        intArrayOf(48, 60, 64, 67), intArrayOf(52, 59, 64, 67),
+        intArrayOf(53, 60, 65, 69), intArrayOf(43, 59, 62, 67)
+    )
+    fun pcm(): ShortArray {
+        val mix = DoubleArray(RATE * SECONDS)
+        fun note(midi: Int, start: Double, duration: Double, gain: Double) {
+            val hz = 440.0 * Math.pow(2.0, (midi - 69) / 12.0)
+            val first = (start * RATE).toInt()
+            val count = (duration * RATE).toInt().coerceAtMost(mix.size - first)
+            for (i in 0 until count) {
+                val t = i.toDouble() / RATE
+                val envelope = minOf(1.0, t / .035, (duration - t) / .15).coerceAtLeast(0.0) * exp(-t * 2.5)
+                val phase = 2 * Math.PI * hz * t
+                mix[first + i] += gain * envelope * (sin(phase) + .22 * sin(2 * phase) + .07 * sin(3 * phase))
+            }
+        }
+        chords.forEachIndexed { bar, chord ->
+            val start = bar * 4.0
+            note(chord[0], start, 1.8, .16)
+            note(chord[0] + 12, start + 2, 1.7, .09)
+            for (beat in 0..3) {
+                note(chord[1 + (beat % 3)], start + beat + .25, .70, .13)
+                note(chord[1 + ((beat + 1) % 3)] + 12, start + beat + .75, .24, .055)
+            }
+        }
+        return ShortArray(mix.size) { (mix[it] * 24000).toInt().coerceIn(-32767,32767).toShort() }
+    }
+}
+
+/** Activity-scoped, bounded SoundPool; never plays without foreground and audio focus. */
+internal class CrossroadsAudio(context: Context) : AutoCloseable {
+    private val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val attributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_GAME)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+    private val pool = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(attributes).build()
+    private val ids = mutableMapOf<TabletopCue, Int>()
+    private val ready = mutableSetOf<Int>()
+    private var foreground = false
+    private var focused = false
+    private var requested = false
+    private var closed = false
+    private var music: MediaPlayer? = null
+    private var musicPrepared = false
+    private var musicFailed = false
+    private val activeStreams = ArrayDeque<Int>()
+    var volume = .7f
+    var musicVolume = 0f
+        private set
+    private val musicAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_GAME)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(musicAttributes)
+        .setOnAudioFocusChangeListener({ change ->
+            if (!closed && foreground && requested) {
+                focused = change == AudioManager.AUDIOFOCUS_GAIN
+                if (change == AudioManager.AUDIOFOCUS_LOSS) requested = false
+                if (!focused) stopEffects()
+                updateMusicPlayback()
+            }
+        }, Handler(Looper.getMainLooper())).build()
+
+    init {
+        pool.setOnLoadCompleteListener { _, id, status -> if (!closed && status == 0) ready.add(id) }
+        TabletopCue.values().forEach { cue ->
+            runCatching {
+                val file = File(context.cacheDir, "crossroads_cue_v1_${cue.name}.wav")
+                file.writeBytes(TabletopWave.wav(cue))
+                ids[cue] = pool.load(file.absolutePath, 1)
+            }
+        }
+        // Generate the larger score off the UI thread, then prepare asynchronously.
+        val main = Handler(Looper.getMainLooper())
+        Thread {
+            val file = runCatching {
+                val target = File(context.cacheDir, "crossroads_woodland_v1.wav")
+                if (!target.exists() || target.length() != 44L + WoodlandMusic.RATE * WoodlandMusic.SECONDS * 2L)
+                    target.writeBytes(TabletopWave.wav(WoodlandMusic.pcm()))
+                target
+            }.getOrNull()
+            main.post {
+                if (!closed && file != null) {
+                    runCatching {
+                        val player = MediaPlayer()
+                        music = player
+                        player.setAudioAttributes(musicAttributes)
+                        player.setDataSource(file.absolutePath)
+                        player.setOnPreparedListener {
+                            if (!closed) {
+                                musicPrepared = true
+                                it.isLooping = true
+                                updateMusicPlayback()
+                            }
+                        }
+                        player.setOnErrorListener { _, _, _ ->
+                            musicFailed = true
+                            musicPrepared = false
+                            true
+                        }
+                        player.prepareAsync()
+                    }.onFailure { musicFailed = true }
+                }
+            }
+        }.start()
+    }
+
+    private fun stopEffects() {
+        activeStreams.forEach { pool.stop(it) }
+        activeStreams.clear()
+    }
+
+    private fun requestFocus() {
+        if (!foreground || closed || requested || (volume <= 0f && musicVolume <= 0f)) return
+        focused = manager.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        requested = focused
+    }
+
+    private fun updateMusicPlayback() {
+        if (!musicPrepared || musicFailed || closed) return
+        val player = music ?: return
+        runCatching {
+            player.setVolume(musicVolume, musicVolume)
+            if (foreground && focused && musicVolume > 0f) {
+                if (!player.isPlaying) player.start()
+            } else if (player.isPlaying) player.pause()
+        }
+    }
+
+    fun setVolumes(sfx: Float, score: Float) {
+        if (closed) return
+        volume = sfx.coerceIn(0f, 1f)
+        musicVolume = score.coerceIn(0f, 1f)
+        if (volume == 0f) stopEffects()
+        if (volume == 0f && musicVolume == 0f) {
+            manager.abandonAudioFocusRequest(focus)
+            requested = false
+            focused = false
+        } else requestFocus()
+        updateMusicPlayback()
+    }
+
+    fun setForeground(active: Boolean) {
+        if (closed || foreground == active) return
+        foreground = active
+        if (!active) {
+            stopEffects()
+            manager.abandonAudioFocusRequest(focus)
+            requested = false
+            focused = false
+        } else requestFocus()
+        updateMusicPlayback()
+    }
+
+    fun play(cue: TabletopCue) {
+        if (closed || !foreground || volume <= 0f) return
+        val id = ids[cue] ?: return
+        if (id !in ready) return
+        if (!focused) return
+        val gain = volume.coerceIn(0f, 1f)
+        val stream = pool.play(id, gain, gain, 1, 0, 1f)
+        if (stream != 0) {
+            if (activeStreams.size >= 8) activeStreams.removeFirst()
+            activeStreams.addLast(stream)
+        }
+    }
+
+    override fun close() {
+        if (closed) return
+        setForeground(false)
+        closed = true
+        music?.release()
+        music = null
+        pool.release()
+    }
+}

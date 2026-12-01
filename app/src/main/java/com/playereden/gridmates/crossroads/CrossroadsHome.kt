@@ -202,7 +202,8 @@ internal fun CrossroadsHomeScreen(
     onImportProgress: () -> Unit,
     recoveryWarning: String? = null,
     regionalCourseId: String? = null,
-    convergenceCourseId: String? = null
+    convergenceCourseId: String? = null,
+    onAudioSettings: () -> Unit = {}
 ) {
     // The first run is a single tap: 1 human + 1 bot. No room codes or setup screens.
     var seats by remember { mutableIntStateOf(2) }
@@ -515,6 +516,8 @@ internal fun CrossroadsHomeScreen(
             )
         }
         }
+        OutlinedButton(onClick = onAudioSettings,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Audio & feedback") }
         HomeSectionHeading("Local progress")
         OutlinedButton(onClick = { showAbout = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("About & data") }
@@ -657,7 +660,8 @@ internal fun CrossroadsHomeScreen(
                                 showAppearancePicker = false
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -695,7 +699,7 @@ internal fun CrossroadsHomeScreen(
                     Text("SAVING YOUR PROGRESS", color = Ink,
                         fontWeight = FontWeight.SemiBold)
                     Text("Current offline matches and your local win and match counts are stored on this device. No account or cloud sync is required. Clearing app storage or uninstalling can erase this progress.")
-                    Text("Make a portable backup before switching from QA to the public app. Choose a safe location for the JSON file; it is readable text, not an encrypted backup.")
+                    Text("Make a portable backup before changing devices or reinstalling the app. Choose a safe location for the JSON file; it is readable text, not an encrypted backup.")
                     OutlinedButton(
                         onClick = { showAbout = false; onExportProgress() },
                         modifier = Modifier.fillMaxWidth()
