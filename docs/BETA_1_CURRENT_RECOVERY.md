@@ -1,3 +1,9 @@
+# BETA-AUDIO-01.08 — Owner-preferred shared theme
+
+Owner supplied Tabletop Treasury.m4a and explicitly identified it as a good pick for the theme. Register tabletop-05 as owner-preferred main-theme candidate for Crossroads/Grid Hunt Tabletop Strategy family. Actual local ffprobe: 149.60s, Opus stereo 48kHz, 2747950 bytes, SHA256 33547b1dea1e472e10dd3ae29f04304fde98d42a03088b6006c6b20666be2576. Original copied to existing owner-only Drive masters folder; size and owner-only permissions verified by metadata, remote byte rehash pending. Standing Suno Pro owner attestation applies. Hub manifest commit 6b9c3621301fda35fd55a3688047ffd2b66c3d8e. Five candidates total 689.24s per manifest. Proposed first-track default per hub standard, preserve explicit player selection; final audition, sixth track, optimized runtime derivatives, lifecycle/Music Corner adoption, rights publication review and physical acceptance pending. No distribution, runtime edits or signing. Preserve build3004 and validated audio prototype 4948e5d.
+
+---
+
 # BETA-AUDIO-01.07 — Fourth shared soundtrack candidate
 
 Owner supplied Cozy Woodland Path.m4a. tabletop-04 rotation candidate; original inspected directly with ffprobe: 149.92s Opus stereo 48kHz, 2841107 bytes, SHA256 7886d13ca7acf5b610ea6ed0b6430ed0c085ea860e98c8feb8c0b5045d24034d. Uploaded exact source to existing private Tabletop Strategy master folder; metadata confirms size and owner-only permissions, remote byte rehash pending. Standing Suno Pro owner attestation applies. Hub manifest commit a9d83e0706c191651a9fe459641ae1d6015d852e. Four candidates total 539.64s per current manifest. Next audition distinctive signature-theme candidate, then final complementary track; final listening/selection, runtime export, Music Corner integration and rights publication review pending. No release or runtime edits. Preserve signed3004 and validated audio prototype 4948e5d.
