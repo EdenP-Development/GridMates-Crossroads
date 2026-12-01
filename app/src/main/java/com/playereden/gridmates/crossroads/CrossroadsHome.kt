@@ -202,7 +202,8 @@ internal fun CrossroadsHomeScreen(
     onImportProgress: () -> Unit,
     recoveryWarning: String? = null,
     regionalCourseId: String? = null,
-    convergenceCourseId: String? = null
+    convergenceCourseId: String? = null,
+    onAudioSettings: () -> Unit = {}
 ) {
     // The first run is a single tap: 1 human + 1 bot. No room codes or setup screens.
     var seats by remember { mutableIntStateOf(2) }
@@ -515,6 +516,8 @@ internal fun CrossroadsHomeScreen(
             )
         }
         }
+        OutlinedButton(onClick = onAudioSettings,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Audio & feedback") }
         HomeSectionHeading("Local progress")
         OutlinedButton(onClick = { showAbout = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("About & data") }
