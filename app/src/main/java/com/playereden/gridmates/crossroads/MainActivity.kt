@@ -465,7 +465,7 @@ private fun CrossroadsApp(
                         turnReady = false
                         // The actual rolled face is available only after the engine action.
                         // Display it during the opening part of travel; never reroll or defer persistence.
-                        settledFace = game.snapshot().die
+                        settledFace = game.lastPresentedRoll
                         revision++
                     }
                 }
