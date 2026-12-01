@@ -2571,13 +2571,17 @@ private fun BoardCanvas(
                         else -> 1.5f
                     }
                 } else 1.2f)
-                // Regional special markers keep a footprint proportional to the actual
-                // nearest graph space. Preserve legacy marker sizes on other courses.
-                val radius = if (DecisionLab.baseId(board.id) == CrossroadsCourse.REGIONAL_ID &&
-                    (node.kind == "fork" || node.kind == "event")) {
-                    val spacingPx = (nearestSpaceSpacing[node.id] ?: Float.POSITIVE_INFINITY) * drawWidth
-                    minOf(nominalRadius, (spacingPx * .34f).coerceAtLeast(2f))
-                } else nominalRadius
+                // Keep details legible at wide zoom without covering neighboring spaces.
+                // Screen-space floors are subordinate to actual authored node spacing.
+                val spacingPx = (nearestSpaceSpacing[node.id] ?: Float.POSITIVE_INFINITY) * drawWidth
+                val minimumScreenRadius = when (node.kind) {
+                    "fork", "start", "finish" -> 10.dp.toPx()
+                    "event" -> 8.dp.toPx()
+                    else -> 5.dp.toPx()
+                }
+                val readableRadius = maxOf(nominalRadius,
+                    minimumScreenRadius / cameraZoom.coerceAtLeast(.1f))
+                val radius = minOf(readableRadius, (spacingPx * .34f).coerceAtLeast(2f))
                 // VISUAL-83: Start and Finish feel like physical sockets for
                 // the travelers, not two ordinary dots. Shared graph centers
                 // and the original S/F labels remain authoritative.
