@@ -1,3 +1,12 @@
+# BETA-AUDIO-01.05 — Second shared track and entitlement
+
+## Tabletop Strategy owner entitlement and second candidate — 2026-12-01
+Owner confirms all newly supplied Suno music is generated under their active Suno Pro subscription, asserts proper rights, and will notify us of changes. Apply standing owner attestation to this collection's submitted tracks unless contrary evidence/change; do not repeatedly ask subscription confirmation. This is owner attestation, not independent legal review or distribution authorization. tabletop-01 and tabletop-02 manifest updated at e733555358f055ac774ca5094536b4b40e2cde41. tabletop-02 Tabletop Adventure: actual source 150s, Opus stereo 48kHz M4A, 2719060 bytes, SHA256 212792f59e06e006841af577b4b166557c93e22baa96d66400243d138d5bdd61. Original uploaded to existing owner-only Drive master folder; size and owner permissions readback verified; remote rehash pending. Exact generation/download dates, supporting private records, final audition and derivative exports pending. No new distribution or approval.
+
+Prior exact audio runtime 4948e5d passed rules #544, Android #1126, native #17. Next audition remaining collection and align playback with hub Music Corner; no runtime track integration yet. Preserve 3004.
+
+---
+
 # BETA-AUDIO-01.04 — First shared Tabletop Strategy master retained
 
 Owner supplied Whimsy in the Woods.m4a and wants to retain for audition; tabletop-01 rotation candidate, not approved main theme. Actual local ffprobe 89.12s Opus stereo 48kHz, 1590559 bytes, SHA256 df536c92c27ec5209003e584f75fb0b5b1131a102dafd6002496a2f365bc5684. Original uploaded to owner-only Drive master folder under existing Eden Practical archive; metadata readback confirms byte count and owner-only permissions, remote rehash pending. Hub manifest 8e8ed8def47cba3f7d336f6e73063a5764276c0f records candidate; hub audio README and library notes updated. No private locator or binary in GitHub. New Suno track-specific paid-plan generation/download evidence and rights pending; prior Cozy Puzzle attestation does not cover this track. No runtime integration or distribution. Next audition more adventurous complementary instrumental, 88–96 BPM, less whimsical, clear melodic identity, preserve exact originals. Continue audio infrastructure at 4948e5d0cbd14cd6932db58c7ad0696ee7a99d9c, verify CI and align Music Corner/focus policy. Build3004 preserved. Shared library applies Grid Hunt and Crossroads; no automatic rollout.
