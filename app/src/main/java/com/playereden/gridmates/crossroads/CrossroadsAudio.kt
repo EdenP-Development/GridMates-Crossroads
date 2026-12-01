@@ -130,6 +130,9 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
             }
         }, Handler(Looper.getMainLooper())).build()
 
+    private var currentTrack = TabletopSoundtrack.defaultTrack
+    private val assetContext = context.applicationContext
+
     init {
         pool.setOnLoadCompleteListener { _, id, status -> if (!closed && status == 0) ready.add(id) }
         TabletopCue.values().forEach { cue ->
@@ -139,39 +142,50 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
                 ids[cue] = pool.load(file.absolutePath, 1)
             }
         }
-        // Generate the larger score off the UI thread, then prepare asynchronously.
-        val main = Handler(Looper.getMainLooper())
-        Thread {
-            val file = runCatching {
-                val target = File(context.cacheDir, "crossroads_woodland_v1.wav")
-                if (!target.exists() || target.length() != 44L + WoodlandMusic.RATE * WoodlandMusic.SECONDS * 2L)
-                    target.writeBytes(TabletopWave.wav(WoodlandMusic.pcm()))
-                target
-            }.getOrNull()
-            main.post {
-                if (!closed && file != null) {
-                    runCatching {
-                        val player = MediaPlayer()
-                        music = player
-                        player.setAudioAttributes(musicAttributes)
-                        player.setDataSource(file.absolutePath)
-                        player.setOnPreparedListener {
-                            if (!closed) {
-                                musicPrepared = true
-                                it.isLooping = true
-                                updateMusicPlayback()
-                            }
-                        }
-                        player.setOnErrorListener { _, _, _ ->
-                            musicFailed = true
-                            musicPrepared = false
-                            true
-                        }
-                        player.prepareAsync()
-                    }.onFailure { musicFailed = true }
+        // Production assets are imported privately at build time. Missing assets stay silent.
+        loadTrack(TabletopSoundtrack.defaultTrack)
+    }
+
+    private fun releaseMusic() {
+        val old = music
+        music = null
+        musicPrepared = false
+        old?.release()
+    }
+
+    private fun loadTrack(track: SoundtrackTrack) {
+        if (closed) return
+        releaseMusic()
+        currentTrack = track
+        musicFailed = false
+        runCatching {
+            val player = MediaPlayer()
+            music = player
+            player.setAudioAttributes(musicAttributes)
+            assetContext.assets.openFd("soundtrack/" + track.filename).use { fd ->
+                player.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+            }
+            player.setOnPreparedListener {
+                if (!closed && music === it) {
+                    musicPrepared = true
+                    updateMusicPlayback()
                 }
             }
-        }.start()
+            player.setOnCompletionListener {
+                if (!closed && music === it) loadTrack(TabletopSoundtrack.next(currentTrack.id))
+            }
+            player.setOnErrorListener { failed, _, _ ->
+                if (music === failed) {
+                    musicFailed = true
+                    releaseMusic()
+                }
+                true
+            }
+            player.prepareAsync()
+        }.onFailure {
+            musicFailed = true
+            releaseMusic()
+        }
     }
 
     private fun stopEffects() {
@@ -238,8 +252,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         if (closed) return
         setForeground(false)
         closed = true
-        music?.release()
-        music = null
+        releaseMusic()
         pool.release()
     }
 }
