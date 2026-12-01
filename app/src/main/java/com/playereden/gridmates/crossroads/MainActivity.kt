@@ -2197,7 +2197,8 @@ private fun BoardCanvas(
     val viewportWidth = canvasDimensions.width.toFloat()
     val viewportHeight = canvasDimensions.height.toFloat()
     val worldFrame = BoardWorldViewport.frame(canvasDimensions, immersiveWorld)
-    val atFork = state.phase == Phase.ROUTE && focusPlayerIndex == state.playerIndex
+    val atFork = state.phase == Phase.ROUTE && focusPlayerIndex == state.playerIndex &&
+        !isTurnTransitioning
     val forkNode = if (atFork) board.node(state.players[state.playerIndex].position) else null
     val forkExits = forkNode?.next?.map { dest ->
         board.node(dest).let { Offset(it.x, it.y) }
@@ -2225,7 +2226,8 @@ private fun BoardCanvas(
         targetValue = when (cameraMode) {
             BoardCameraMode.FOLLOW -> {
                 val preset = forkPreview?.zoom ?: CrossroadsCameraPreset.followZoom(
-                    state.phase, state.turn, animateTokens
+                    if (isTurnTransitioning && state.phase != Phase.ROLL) Phase.ROLL else state.phase,
+                    state.turn, animateTokens
                 )
                 if (immersiveWorld) CrossroadsCameraPreset.portraitContextZoom(
                     preset, viewportWidth, viewportHeight
@@ -2233,7 +2235,7 @@ private fun BoardCanvas(
             }
             BoardCameraMode.MANUAL -> manualZoom
         },
-        animationSpec = tween(durationMillis = 330),
+        animationSpec = tween(durationMillis = if (stepMillis >= 300) 520 else 330),
         label = "board-camera-zoom"
     )
     val cameraZoom = if (cameraMode == BoardCameraMode.MANUAL) manualZoom else autoZoom
