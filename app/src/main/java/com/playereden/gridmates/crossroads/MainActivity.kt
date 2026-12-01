@@ -329,6 +329,22 @@ private fun CrossroadsApp(
             }.getOrDefault(PresentationSpeed.COZY)
         )
     }
+    val audio = remember(context) { CrossroadsAudio(context.applicationContext) }
+    var sfxVolume by remember { mutableFloatStateOf(prefs.getFloat("audio_sfx_v1", .7f).coerceIn(0f, 1f)) }
+    var showAudioSettings by remember { mutableStateOf(false) }
+    DisposableEffect(audio, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> audio.setForeground(true)
+                Lifecycle.Event.ON_PAUSE -> audio.setForeground(false)
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        audio.setForeground(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        onDispose { lifecycle.removeObserver(observer); audio.close() }
+    }
+    SideEffect { audio.volume = sfxVolume }
     val haptics = LocalHapticFeedback.current
     var touchFeedback by remember {
         mutableStateOf(prefs.getBoolean("feel_touch_feedback_v1", true))
@@ -405,6 +421,11 @@ private fun CrossroadsApp(
     val latestNote = state?.encounters?.lastOrNull()
     LaunchedEffect(game, latestNote) {
         if (latestNote != null && !(startedFromCheckpoint && revision == 0)) {
+            if (appInForeground) audio.play(when (latestNote.kind) {
+                "setback" -> TabletopCue.HAZARD
+                "mischief" -> TabletopCue.MISCHIEF
+                else -> TabletopCue.BENEFIT
+            })
             recentReveal = latestNote
             delay(2100)
             recentReveal = null
@@ -417,6 +438,7 @@ private fun CrossroadsApp(
             // Capture the pace for the full animation, even if the user
             // switches Cozy/Brisk while a roll is in progress.
             val rollSpeed = speed
+            audio.play(TabletopCue.ROLL)
             val previewFaces = intArrayOf(2, 5, 1, 6, 3, 4)
             repeat(rollSpeed.dieFrames) { step ->
                 // These deterministic preview pips are decorative only; the
@@ -476,6 +498,7 @@ private fun CrossroadsApp(
     }
     LaunchedEffect(game, settledFace, revision) {
         if (settledFace != null) {
+            if (appInForeground) audio.play(TabletopCue.SETTLE)
             delay(if (speed == PresentationSpeed.COZY) 650L else 180L)
             settledFace = null
         }
@@ -503,7 +526,7 @@ private fun CrossroadsApp(
     // a dismissed menu from replaying the last movement delay or skipping a turn.
     val readingOrMenuOpen = showGuide || showJournal || inspectBoard ||
         confirmExit || showMatchOptions || showResults ||
-        importPending != null || transferMessage != null
+        importPending != null || transferMessage != null || showAudioSettings
     LaunchedEffect(game, revision, turnReady, readingOrMenuOpen, appInForeground, lanRole, lanConnected) {
         // In nearby play only the host advances AI. Guests replay host checkpoints
         // and must never independently consume their own dice/event randomness.
@@ -1020,7 +1043,8 @@ private fun CrossroadsApp(
                     },
                     stepMillis = speed.stepMillis, focusPlayerIndex = cameraTrackIndex,
                     isTurnTransitioning = !turnReady,
-                    startAtCurrent = startedFromCheckpoint)
+                    startAtCurrent = startedFromCheckpoint,
+                    onTravelCue = { audio.play(it) })
             }
             // Die anticipation takes place over the world, not in a dialog.
             // The engine still rolls once after this decorative preview.
@@ -1239,6 +1263,10 @@ private fun CrossroadsApp(
                                     }
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text("Audio settings") },
+                                onClick = { showMatchOptions = false; showAudioSettings = true }
+                            )
                             DropdownMenuItem(
                                 text = {
                                     Text(if (touchFeedback) "Touch feedback: On"
@@ -1708,6 +1736,23 @@ private fun CrossroadsApp(
                 }
             }
         }
+        if (showAudioSettings) {
+            AlertDialog(
+                onDismissRequest = { showAudioSettings = false },
+                title = { Text("Audio settings") },
+                text = {
+                    Column {
+                        Text("Sound effects · ${(sfxVolume * 100).toInt()}%")
+                        Slider(value = sfxVolume, onValueChange = { sfxVolume = it },
+                            onValueChangeFinished = {
+                                prefs.edit().putFloat("audio_sfx_v1", sfxVolume).apply()
+                                audio.play(TabletopCue.CLICK)
+                            })
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showAudioSettings = false }) { Text("Done") } }
+            )
+        }
         if (showGuide) {
             CrossroadsHowToPlayDialog(onDismiss = { showGuide = false })
         }
@@ -2020,7 +2065,8 @@ private fun BoardCanvas(
     startAtCurrent: Boolean = false,
     displayName: (String) -> String = { it },
     topOverlayPx: Float = 0f,
-    bottomOverlayPx: Float = 0f
+    bottomOverlayPx: Float = 0f,
+    onTravelCue: (TabletopCue) -> Unit = {}
 ) {
     // The scene is data-independent: scenery and optional illustrated pawns
     // are drawn beneath the authoritative routes and numeric seat labels.
@@ -2127,6 +2173,7 @@ private fun BoardCanvas(
     val hopProgress = remember(matchKey, board.id, state.players.size, animateTokens) {
         List(state.players.size) { Animatable(0f) }
     }
+    val liveTravelCue by rememberUpdatedState(onTravelCue)
     val displayed = state.players.mapIndexed { i, player ->
         val path = player.traversed.toList()
         // The animation observes the rendered route history, never changes the rules engine.
@@ -2155,8 +2202,10 @@ private fun BoardCanvas(
                             animationSpec = tween(durationMillis = stepMillis)
                         )
                     }
+                    if (id != nodes.last()) liveTravelCue(TabletopCue.STEP)
                 }
                 if (nodes.isNotEmpty()) {
+                    liveTravelCue(TabletopCue.LAND)
                     landingGlow[i].snapTo(1f)
                     landingGlow[i].animateTo(0f, animationSpec = tween(durationMillis = 260))
                 }
