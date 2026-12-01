@@ -2,6 +2,7 @@ package com.playereden.gridmates.crossroads
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntOffset
@@ -49,6 +50,18 @@ internal fun DrawScope.drawCrossroadsPaintedMarker(
     // Keep forks only modestly larger than ordinary event stops.
     val diameter = (radius * (if (marker == WoodlandMarker.FORK) 2.1f else 2.35f))
         .toInt().coerceAtLeast(1)
+    // A strong silhouette and color-coded rim stay recognizable when zoomed out.
+    // The ring is decoration only: the existing atlas glyph remains unchanged.
+    val rim = when (marker) {
+        WoodlandMarker.FORK -> Color(0xFFB77932)
+        WoodlandMarker.SHELTER -> Color(0xFF426B44)
+        WoodlandMarker.HAZARD -> Color(0xFFA15B24)
+        WoodlandMarker.MISCHIEF -> Color(0xFF76518E)
+    }
+    val outer = diameter / 2f
+    drawCircle(Color(0xFF30291D), outer * 1.11f, center + Offset(0f, outer * .10f))
+    drawCircle(rim, outer * 1.08f, center)
+    drawCircle(Color(0xFFF4DCA7), outer * 1.01f, center)
     drawImage(
         image = atlas,
         srcOffset = markerAtlasOffset(marker),
