@@ -2488,10 +2488,10 @@ private fun BoardCanvas(
                     }
                     if (effectiveTrails == CrossroadsTrailStyle.ARTWORK && trailAtlas != null &&
                         (immersiveWorld || useOverheadArtwork) && boardLook == CrossroadsBoardLook.ILLUSTRATED) {
-                        // POLISH-03: live earthen trails are drawn at Canvas resolution,
-                        // not stretched from a 128x32 atlas at 2-4x zoom.
+                        // BETA-FEEL-01: raised carved paths give the live board tactile depth.
+                        // Render at Canvas resolution, not from a stretched texture.
                         // Original coordinates, route colors and tap hit geometry stay identical.
-                        drawCrossroadsEarthenTrail(
+                        drawCrossroadsCarvedTrail(
                             from = from,
                             to = position(dest),
                             route = route,
@@ -2577,9 +2577,9 @@ private fun BoardCanvas(
                 // Screen-space floors are subordinate to actual authored node spacing.
                 val spacingPx = (nearestSpaceSpacing[node.id] ?: Float.POSITIVE_INFINITY) * drawWidth
                 val minimumScreenRadius = when (node.kind) {
-                    "fork", "start", "finish" -> 10.dp.toPx()
-                    "event" -> 8.dp.toPx()
-                    else -> 5.dp.toPx()
+                    "fork", "start", "finish" -> 12.dp.toPx()
+                    "event" -> 10.dp.toPx()
+                    else -> 7.dp.toPx()
                 }
                 val readableRadius = maxOf(nominalRadius,
                     minimumScreenRadius / cameraZoom.coerceAtLeast(.1f))
@@ -2642,21 +2642,15 @@ private fun BoardCanvas(
                             radius = 16.5f, center = center,
                             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f))
                     }
-                    // QA prototype: regular playable spaces look like carved
-                    // wooden board tokens, not flat white pixels. Draw only on
-                    // the illustrated LIVE board; preserve the full-map overview,
-                    // special fork/event symbols and all existing game logic.
-                    if (BuildConfig.DEBUG && immersiveWorld &&
+                    // Carved landing spaces are physical-looking board pieces.
+                    // Preserve the compact full-map overview and classic appearance.
+                    if (immersiveWorld &&
                         boardLook == CrossroadsBoardLook.ILLUSTRATED &&
                         (node.kind == "plain" || node.kind == "merge")
                     ) {
-                        val diskRadius = CrossroadsBoardSpaceGeometry.radius(
-                            originalRadius = radius,
-                            nearestSpacingNormalized =
-                                nearestSpaceSpacing[node.id] ?: Float.POSITIVE_INFINITY,
-                            squareWorldSidePx = drawWidth,
-                            liveWorld = true
-                        )
+                        // The tactile shadow extends 1.5 radii from the center.
+                        // Keep that footprint inside half the nearest node spacing.
+                        val diskRadius = minOf(radius * 1.2f, (spacingPx * .30f).coerceAtLeast(2f))
                         drawCrossroadsTactileSpace(center, diskRadius)
                     } else {
                         when (effectiveTrails) {
