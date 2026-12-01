@@ -274,10 +274,16 @@ class GameSession(
         encounterLog.toList()
     )
 
+    // Ephemeral presentation receipt, deliberately excluded from checkpoints.
+    // A completed turn clears die, so UI must not infer the rolled face from the next snapshot.
+    var lastPresentedRoll: Int? = null
+        private set
+
     fun roll() {
         require(!playtestRules) { "Decision Lab requires a travel choice" }
         require(phase == Phase.ROLL) { "Not waiting for a roll" }
         die = random.nextInt(1, 7)
+        lastPresentedRoll = die
         remainingSteps = requireNotNull(die)
         lastEventId = null
         lastMessage = "${players[currentIndex].name} rolled $die."
@@ -301,10 +307,12 @@ class GameSession(
         pushedThisTurn = !steady
         if (steady) {
             die = 4
+            lastPresentedRoll = die
             remainingSteps = 4
             lastMessage = "${players[currentIndex].name} chose Steady: 4 steps and firm footing."
         } else {
             die = random.nextInt(1, 7)
+            lastPresentedRoll = die
             remainingSteps = if (requireNotNull(die) <= 2) 1 else requireNotNull(die) + 2
             lastMessage = if (requireNotNull(die) <= 2)
                 "${players[currentIndex].name} pushed too hard and stumbled: 1 step."
