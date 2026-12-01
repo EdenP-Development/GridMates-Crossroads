@@ -1,3 +1,9 @@
+# BETA-AUDIO-01.07 — Fourth shared soundtrack candidate
+
+Owner supplied Cozy Woodland Path.m4a. tabletop-04 rotation candidate; original inspected directly with ffprobe: 149.92s Opus stereo 48kHz, 2841107 bytes, SHA256 7886d13ca7acf5b610ea6ed0b6430ed0c085ea860e98c8feb8c0b5045d24034d. Uploaded exact source to existing private Tabletop Strategy master folder; metadata confirms size and owner-only permissions, remote byte rehash pending. Standing Suno Pro owner attestation applies. Hub manifest commit a9d83e0706c191651a9fe459641ae1d6015d852e. Four candidates total 539.64s per current manifest. Next audition distinctive signature-theme candidate, then final complementary track; final listening/selection, runtime export, Music Corner integration and rights publication review pending. No release or runtime edits. Preserve signed3004 and validated audio prototype 4948e5d.
+
+---
+
 # BETA-AUDIO-01.06 — Third shared soundtrack candidate
 
 Owner supplied Race Across the Map.m4a. tabletop-03 rotation candidate; source measured via ffprobe 150.60s Opus stereo 48kHz, 2831919 bytes, SHA256 2fecf24ce80ccc3aabff869dddc66f347ca8f12eb0fc6fdbf8ccd927e4012089. Uploaded original to existing private Tabletop Strategy master folder; Drive metadata confirms size and owner-only permissions. Remote byte rehash pending. Existing standing Suno Pro owner attestation applies; no additional subscription reconfirmation required unless circumstances change. Hub manifest commit 60fa6ecf309a4e0f21c91a264a8fc7a0ca178f38. Three candidates total 389.72s. No final audition approval, runtime derivative, integration or publication. Next complementary calmer rustic exploration cue. Preserve 3004 and validated audio prototype 4948e5d. 
