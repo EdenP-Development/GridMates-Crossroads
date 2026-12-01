@@ -2246,8 +2246,8 @@ private fun BoardCanvas(
                 desiredTranslation.y, viewportHeight, worldFrame.top,
                 worldFrame.bottom, cameraZoom, state.phase, immersiveWorld
             )
-        else CameraGeometry.boundTranslation(desiredTranslation.y, viewportHeight,
-            worldFrame.top, worldFrame.bottom, cameraZoom)
+        else CrossroadsCameraPreset.boundManualVertical(desiredTranslation.y, viewportHeight,
+            worldFrame.top, worldFrame.bottom, cameraZoom, topOverlayPx, bottomOverlayPx, immersiveWorld)
     )
 
     // Touching the focused piece or double-tapping resumes cinematic following.
@@ -2276,6 +2276,8 @@ private fun BoardCanvas(
         )
     } else boundedTranslation
     // Keep pointer handlers in sync with the final rendered camera.
+    val liveTopOverlay by rememberUpdatedState(topOverlayPx)
+    val liveBottomOverlay by rememberUpdatedState(bottomOverlayPx)
     val liveZoom by rememberUpdatedState(cameraZoom)
     val liveTranslation by rememberUpdatedState(actualTranslation)
     val livePieceLocation by rememberUpdatedState(paintedPawn)
@@ -2290,7 +2292,7 @@ private fun BoardCanvas(
     val liveRouteChosen by rememberUpdatedState(onRouteChosen)
     val density = LocalDensity.current
     val insetPx = with(density) { if (immersiveWorld) 0f else 8.dp.toPx() }
-    val pieceTapRadiusPx = with(density) { 32.dp.toPx() }
+    val pieceTapRadiusPx = with(density) { 40.dp.toPx() }
     val routeTapRadiusPx = with(density) { 26.dp.toPx() }
 
     Card(
@@ -2382,8 +2384,8 @@ private fun BoardCanvas(
                         manualTranslation = Offset(
                             CameraGeometry.boundTranslation(nextTranslation.x, canvasDimensions.width.toFloat(),
                                 worldFrame.left, worldFrame.right, nextZoom),
-                            CameraGeometry.boundTranslation(nextTranslation.y, canvasDimensions.height.toFloat(),
-                                worldFrame.top, worldFrame.bottom, nextZoom)
+                            CrossroadsCameraPreset.boundManualVertical(nextTranslation.y, canvasDimensions.height.toFloat(),
+                                worldFrame.top, worldFrame.bottom, nextZoom, liveTopOverlay, liveBottomOverlay, immersiveWorld)
                         )
                         cameraMode = BoardCameraMode.MANUAL
                     }
