@@ -528,6 +528,9 @@ private fun CrossroadsApp(
             cameraTrackIndex = PresentationPacing.mover(before, game.snapshot())
             transitionDelay = PresentationPacing.waitForMovement(before, game.snapshot(), speed)
             turnReady = false
+            if (before.phase == Phase.ROLL && lanRole == LanRole.OFFLINE) {
+                settledFace = game.lastPresentedRoll
+            }
             revision++
         }
     }
@@ -1047,7 +1050,10 @@ private fun CrossroadsApp(
                             },
                             announceFace = false)
                         Text(
-                            settledFace?.let { "ROLLED $it" } ?: when (queuedLabRoll) {
+                            settledFace?.let { face ->
+                                if (state.players[cameraTrackIndex.coerceIn(state.players.indices)].isBot)
+                                    "${displaySeatName(cameraTrackIndex)} rolled $face" else "ROLLED $face"
+                            } ?: when (queuedLabRoll) {
                                 LabRoll.STEADY -> "STEADY"
                                 LabRoll.PUSH -> "PUSH"
                                 else -> "ROLLING…"
