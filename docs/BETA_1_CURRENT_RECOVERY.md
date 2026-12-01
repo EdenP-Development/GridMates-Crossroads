@@ -1,3 +1,13 @@
+# BETA-AUDIO-01.09 — Six-track soundtrack intake complete
+
+## Tabletop Strategy Vol. 1 — six-candidate intake complete (2026-12-01)
+
+Manifest commit 82077789b9ce33a6a783615dbcfb28e26912592e registers tabletop-06 Tabletop Discovery, actual original ffprobe 148.80s Opus stereo 48kHz, 2777607 bytes, SHA256 306dc181258966c8e39ad8761964cb42c0c61057f96d1d1ada38f68363924f40. Exact uploaded original copied to existing private master folder; Drive metadata readback verifies size and owner-only permissions. Six original candidates preserved by intake receipts, total manifest duration 838.04s, total master bytes 15508098. Tabletop Treasury (tabletop-05) owner-preferred main theme, other five rotation candidates. Standing Suno Pro attestation applies; no repeat confirmation for unchanged originals. Earlier source fingerprints are recorded in manifest, not independently reverified in this checkpoint. Next recover all six originals and compare hashes, audition collection, export pinned AAC-LC derivatives using Cozy Puzzle normalization targets -20 LUFS/-2 dBTP with measured values recorded separately, verify archive and private recovery, adopt Music Corner lifecycle standard in Crossroads first and Grid Hunt separately. No runtime binaries, final distribution approval, legal review or adoption yet. Private locators remain outside public GitHub.
+
+Resume validated audio prototype 4948e5d; signed3004 retained. Next master recovery/checksum and optimized runtime library, then shared playback integration, remaining semantic cues and lifecycle/physical acceptance before engagement audit. No runtime edits or release.
+
+---
+
 # BETA-AUDIO-01.08 — Owner-preferred shared theme
 
 Owner supplied Tabletop Treasury.m4a and explicitly identified it as a good pick for the theme. Register tabletop-05 as owner-preferred main-theme candidate for Crossroads/Grid Hunt Tabletop Strategy family. Actual local ffprobe: 149.60s, Opus stereo 48kHz, 2747950 bytes, SHA256 33547b1dea1e472e10dd3ae29f04304fde98d42a03088b6006c6b20666be2576. Original copied to existing owner-only Drive masters folder; size and owner-only permissions verified by metadata, remote byte rehash pending. Standing Suno Pro owner attestation applies. Hub manifest commit 6b9c3621301fda35fd55a3688047ffd2b66c3d8e. Five candidates total 689.24s per manifest. Proposed first-track default per hub standard, preserve explicit player selection; final audition, sixth track, optimized runtime derivatives, lifecycle/Music Corner adoption, rights publication review and physical acceptance pending. No distribution, runtime edits or signing. Preserve build3004 and validated audio prototype 4948e5d.
