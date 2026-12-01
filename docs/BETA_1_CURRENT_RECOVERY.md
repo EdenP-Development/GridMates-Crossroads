@@ -1,3 +1,9 @@
+# BETA-VIS-01.02 — Launcher checks and bounded marker scaling
+
+Active PR #125, feature/beta-vis-01-board-scale. Rules #518 (46565698234) passed on 3774f24; Android #1103 (46565698200) compiled and reached unsigned public APK badging but failed old full-brand label grep. Actual badging showed Crossroads. Updated three existing workflow badging expectations only: Android QA 66754fd, beta signing 783a126, beta rehearsal 42836f9; no signing triggered or frozen branch changed. Renderer commit 8d02ccc516cd7d18c89d6e6be12ca6223ad5d78c adds density-aware target screen radius 10dp fork/start/finish, 8dp event, 5dp ordinary, converted through current zoom and capped at 34% nearest normalized node spacing times world width (2px cap lower bound). These are targets not guarantees; dense geometry may reduce sizes, decorative extents and token overlap still require review. All changes provisional pending exact-head CI and visual evidence. Camera actual zoom bounds/framing, button/dialog spacing and signed upgrade not yet changed/tested. Next check latest CI, locate camera helper definitions, validate dense course spacing, collect comparable native board screenshots before signing a higher-version owner candidate. Preserve known signed 3002 and permanent identity; no release/merge.
+
+---
+
 # BETA-VIS-01 initial CI correction
 
 PR #125 initial Android QA run 46565602525 failed release surface preflight solely on old full-brand launcher label expectation. Corrected scripts/check_release_surface.py at 3774f246951a8f79a6640bb5e446b55900b07fa2 to assert Crossroads; QA label assertion preserved. Fresh CI not yet verified. Next check this exact head, locate all remaining release badging expectations, then camera/spacing refinement and visual tests. No signed replacement yet.
