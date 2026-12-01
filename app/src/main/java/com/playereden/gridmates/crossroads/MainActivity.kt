@@ -344,10 +344,39 @@ private fun CrossroadsApp(
         audio.setForeground(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
         onDispose { lifecycle.removeObserver(observer); audio.close() }
     }
-    SideEffect { audio.volume = sfxVolume }
+    var musicVolume by remember { mutableFloatStateOf(prefs.getFloat("audio_music_v1", .35f).coerceIn(0f, 1f)) }
+    LaunchedEffect(audio, sfxVolume, musicVolume) { audio.setVolumes(sfxVolume, musicVolume) }
     val haptics = LocalHapticFeedback.current
     var touchFeedback by remember {
         mutableStateOf(prefs.getBoolean("feel_touch_feedback_v1", true))
+    }
+    if (showAudioSettings) {
+        AlertDialog(
+            onDismissRequest = { showAudioSettings = false },
+            title = { Text("Audio & feedback") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Music · ${(musicVolume * 100).toInt()}%")
+                    Slider(value = musicVolume, onValueChange = { value ->
+                        musicVolume = value
+                        prefs.edit().putFloat("audio_music_v1", value).apply()
+                    })
+                    Text("Sound effects · ${(sfxVolume * 100).toInt()}%")
+                    Slider(value = sfxVolume, onValueChange = { value ->
+                        sfxVolume = value
+                        prefs.edit().putFloat("audio_sfx_v1", value).apply()
+                    }, onValueChangeFinished = { audio.play(TabletopCue.CLICK) })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Touch feedback", Modifier.weight(1f))
+                        Switch(checked = touchFeedback, onCheckedChange = {
+                            touchFeedback = it
+                            prefs.edit().putBoolean("feel_touch_feedback_v1", it).apply()
+                        })
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showAudioSettings = false }) { Text("Done") } }
+        )
     }
     // QA-only presentation switch, independent from match state and saves.
     // Allows a same-board/same-art comparison of illustrated route treatments.
@@ -936,12 +965,19 @@ private fun CrossroadsApp(
         CrossroadsHomeScreen(
             wins = wins,
             completed = matches,
-            onStart = { seats, localPlayers, opponents, starter -> start(seats, localPlayers, opponents, starter) },
+            onStart = { seats, localPlayers, opponents, starter ->
+                audio.play(TabletopCue.CLICK)
+                start(seats, localPlayers, opponents, starter)
+            },
+            onAudioSettings = { showAudioSettings = true },
             selectedCourseId = selectedCourseId,
             regionalCourseId = regionalBoard?.id,
             convergenceCourseId = convergenceBoard?.id,
             onCourseChange = { courseId ->
-                if (courseId in knownBoards) selectedCourseId = courseId
+                if (courseId in knownBoards && selectedCourseId != courseId) {
+                    audio.play(TabletopCue.CLICK)
+                    selectedCourseId = courseId
+                }
             },
             boardLook = boardLook,
             onBoardLookChange = { look ->
@@ -1736,23 +1772,6 @@ private fun CrossroadsApp(
                 }
             }
         }
-        if (showAudioSettings) {
-            AlertDialog(
-                onDismissRequest = { showAudioSettings = false },
-                title = { Text("Audio settings") },
-                text = {
-                    Column {
-                        Text("Sound effects · ${(sfxVolume * 100).toInt()}%")
-                        Slider(value = sfxVolume, onValueChange = { sfxVolume = it },
-                            onValueChangeFinished = {
-                                prefs.edit().putFloat("audio_sfx_v1", sfxVolume).apply()
-                                audio.play(TabletopCue.CLICK)
-                            })
-                    }
-                },
-                confirmButton = { TextButton(onClick = { showAudioSettings = false }) { Text("Done") } }
-            )
-        }
         if (showGuide) {
             CrossroadsHowToPlayDialog(onDismiss = { showGuide = false })
         }
@@ -2188,7 +2207,7 @@ private fun BoardCanvas(
                 val nodes = MoveTrail.steps(previous, path)
                 previous = path
                 // Use brief segments along the exact route, including backwards pranks.
-                for (id in nodes) {
+                for ((stepIndex, id) in nodes.withIndex()) {
                     val target = board.node(id)
                     hopProgress[i].snapTo(0f)
                     kotlinx.coroutines.coroutineScope {
@@ -2202,7 +2221,7 @@ private fun BoardCanvas(
                             animationSpec = tween(durationMillis = stepMillis)
                         )
                     }
-                    if (id != nodes.last()) liveTravelCue(TabletopCue.STEP)
+                    if (stepIndex < nodes.lastIndex) liveTravelCue(TabletopCue.STEP)
                 }
                 if (nodes.isNotEmpty()) {
                     liveTravelCue(TabletopCue.LAND)
