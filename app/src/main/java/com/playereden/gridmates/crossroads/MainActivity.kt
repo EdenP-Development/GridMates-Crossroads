@@ -2063,8 +2063,10 @@ private fun BoardCanvas(
     }
     // The live world magnifies interactive art; the full-map inspector keeps
     // its previous compact geometry for legibility and path overview.
-    val gamePieceScale = tokenScale * CrossroadsCameraPreset.tokenScale(immersiveWorld)
-    val roadVisibilityScale = CrossroadsCameraPreset.trailScale(immersiveWorld)
+    val gamePieceScale = tokenScale * CrossroadsCameraPreset.tokenScale(immersiveWorld) *
+        (if (immersiveWorld) 1.45f else 1.15f)
+    val roadVisibilityScale = CrossroadsCameraPreset.trailScale(immersiveWorld) *
+        (if (immersiveWorld) 1.45f else 1.20f)
     val nodeVisibilityScale = CrossroadsCameraPreset.markerScale(immersiveWorld)
     // Cached nearest-node spacing keeps wooden landing discs apart on dense courses.
     // The exact graph and node coordinates remain authoritative.
@@ -2561,7 +2563,14 @@ private fun BoardCanvas(
                     denseBoard && node.kind == "plain" -> 4.75f
                     denseBoard && node.kind == "event" -> 6.25f
                     else -> 7f
-                }) * nodeVisibilityScale
+                }) * nodeVisibilityScale * (if (immersiveWorld) {
+                    when (node.kind) {
+                        "event" -> 1.8f
+                        "fork" -> 1.5f
+                        "start", "finish" -> 1.4f
+                        else -> 1.5f
+                    }
+                } else 1.2f)
                 // Regional special markers keep a footprint proportional to the actual
                 // nearest graph space. Preserve legacy marker sizes on other courses.
                 val radius = if (DecisionLab.baseId(board.id) == CrossroadsCourse.REGIONAL_ID &&
@@ -2604,7 +2613,7 @@ private fun BoardCanvas(
                             val paint = android.graphics.Paint().apply {
                                 isAntiAlias = true
                                 this.color = android.graphics.Color.WHITE
-                                textSize = 8.5f
+                                textSize = radius * .71f
                                 isFakeBoldText = true
                                 textAlign = android.graphics.Paint.Align.CENTER
                             }
@@ -2666,7 +2675,7 @@ private fun BoardCanvas(
                             val paint = android.graphics.Paint().apply {
                                 isAntiAlias = true
                                 this.color = android.graphics.Color.WHITE
-                                textSize = 11f
+                                textSize = radius * .85f
                                 textAlign = android.graphics.Paint.Align.CENTER
                                 isFakeBoldText = true
                             }
