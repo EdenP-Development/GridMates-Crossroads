@@ -8,7 +8,7 @@ permissions:
 jobs:
   build:
     if: >-
-      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == '0cb9bb0d7b87c99d0f93e040a1a43f6a964c00b3' && github.event.head_commit.message == 'Sign reviewed Crossroads visual refinement candidate' && github.run_attempt == 1
+      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == 'b5702f10405ac4c852dd5a4572ee589e7c8ff788' && github.event.head_commit.message == 'Sign reviewed Crossroads tabletop refinement candidate' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 35
     outputs:
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ac7e78b009cc8f8038271b35fc4135e1ff904586
+          ref: 8685bf1a3f99e4b7ac21088f6fbc6347f793cdb9
           persist-credentials: false
       - name: Verify and import original artwork if candidate archives are present
         shell: bash
@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]
           code=$((3000 + GITHUB_RUN_NUMBER))
-          (( code > 3002 ))
+          (( code > 3003 ))
           echo "beta_code=$code" >> "$GITHUB_OUTPUT"
           sdkmanager_bin="$(command -v sdkmanager || true)"
           if [[ -z "$sdkmanager_bin" && -n "${ANDROID_HOME:-}" ]]; then
@@ -96,13 +96,13 @@ jobs:
   sign:
     needs: build
     if: >-
-      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == '0cb9bb0d7b87c99d0f93e040a1a43f6a964c00b3' && github.event.head_commit.message == 'Sign reviewed Crossroads visual refinement candidate' && github.run_attempt == 1
+      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == 'b5702f10405ac4c852dd5a4572ee589e7c8ff788' && github.event.head_commit.message == 'Sign reviewed Crossroads tabletop refinement candidate' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       BETA_CODE: ${{ needs.build.outputs.beta_code }}
       UNSIGNED_SHA: ${{ needs.build.outputs.unsigned_sha }}
-      REVIEWED_SOURCE: ac7e78b009cc8f8038271b35fc4135e1ff904586
+      REVIEWED_SOURCE: 8685bf1a3f99e4b7ac21088f6fbc6347f793cdb9
     steps:
       - uses: actions/setup-java@v4
         with:
@@ -128,7 +128,7 @@ jobs:
           set -euo pipefail
           [[ "$UNSIGNED_SHA" =~ ^[a-f0-9]{64}$ ]]
           [[ "$BETA_CODE" =~ ^[0-9]+$ ]]
-          (( BETA_CODE > 3002 ))
+          (( BETA_CODE > 3003 ))
           unsigned=unsigned-input/app-release-unsigned.apk
           test -f "$unsigned" && test ! -L "$unsigned"
           echo "$UNSIGNED_SHA  $unsigned" | sha256sum -c -
