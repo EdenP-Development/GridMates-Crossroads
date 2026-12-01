@@ -1774,7 +1774,9 @@ private fun CrossroadsApp(
                         }
                     }
                     BoxWithConstraints(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                            .background(Color(0xFF263D2C), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .clipToBounds(),
                         contentAlignment = Alignment.Center
                     ) {
                         // Fit the complete square into the actual remaining
@@ -1795,8 +1797,19 @@ private fun CrossroadsApp(
                     }
                     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Amber: hazard  •  Green: shelter  •  Purple: mischief",
-                            style = MaterialTheme.typography.bodySmall, color = Bark)
+                        Text("Landing spaces", fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelMedium, color = Forest)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Hazard" to Color(0xFFA15B24), "Shelter" to Color(0xFF426B44),
+                                "Mischief" to Color(0xFF76518E)).forEach { (label, tint) ->
+                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Box(Modifier.size(12.dp).background(tint,
+                                        androidx.compose.foundation.shape.CircleShape))
+                                    Text(label, style = MaterialTheme.typography.bodySmall, color = Bark)
+                                }
+                            }
+                        }
                         Text("Pinch to inspect · drag to explore",
                             style = MaterialTheme.typography.labelSmall, color = Bark)
                     }
