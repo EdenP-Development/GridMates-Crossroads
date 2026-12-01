@@ -34,4 +34,14 @@ class TabletopWaveTest {
             assertEquals(bytes.size - 44, b.getInt(40))
         }
     }
+    @Test fun woodlandScoreIsDeterministicBoundedAndHasQuietLoopBoundary() {
+        val score = WoodlandMusic.pcm()
+        assertEquals(WoodlandMusic.RATE * WoodlandMusic.SECONDS, score.size)
+        assertArrayEquals(score, WoodlandMusic.pcm())
+        assertTrue(score.any { it.toInt() != 0 })
+        assertTrue(score.all { kotlin.math.abs(it.toInt()) < 16000 })
+        assertEquals(0, score.first().toInt())
+        assertEquals(0, score.last().toInt())
+        assertEquals(44 + score.size * 2, TabletopWave.wav(score).size)
+    }
 }
