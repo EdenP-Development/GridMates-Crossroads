@@ -1,3 +1,9 @@
+# BETA-VIS-01 initial CI correction
+
+PR #125 initial Android QA run 46565602525 failed release surface preflight solely on old full-brand launcher label expectation. Corrected scripts/check_release_surface.py at 3774f246951a8f79a6640bb5e446b55900b07fa2 to assert Crossroads; QA label assertion preserved. Fresh CI not yet verified. Next check this exact head, locate all remaining release badging expectations, then camera/spacing refinement and visual tests. No signed replacement yet.
+
+---
+
 # BETA-VIS-01 — Active visual refinement branch (2026-11-30 local)
 
 Owner requested launcher label Crossroads and larger board details following 11 physical screenshots. Active draft PR #125, branch feature/beta-vis-01-board-scale, based on immutable signed build 3002 source f99409374beb652f3661e872813c8bd392e57427. Commits 6c62f3301e690403998d7df0558711b97e17cf39 public Gradle app_name Crossroads (QA unchanged); fe20ba02d5d497d1f02fa3e249f47b986eae9b26 initial renderer scale experiment. Live token/trail scale x1.45, event radius x1.8, fork/plain x1.5, start/finish x1.4; overview tokens x1.15, trails/nodes x1.2; glyph font proportional to marker radius. No graph/save/background/package/key changes. Initial multipliers are provisional, NOT final acceptance; inspect existing spacing caps, cluster/hit geometry, camera margins, screen-space minimums and all course/zoom overlap. Camera freedom and dialog/button spacing not yet changed. Update release label guards before signing; inspect PR CI, add bounded visual validation and compare captures. Preserve original 3002, use higher version and same permanent signing identity only after validated candidate, reuse read-only Actions lookup if required. No merge/public release. Owner strategy remains stable Beta 1 then passive maintenance and feedback-driven Beta 2.
