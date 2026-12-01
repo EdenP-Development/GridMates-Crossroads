@@ -14,12 +14,12 @@ enum class PresentationSpeed(
 ) {
     // Original preview was 450 ms (Cozy) and 100 ms (Brisk), too fast
     // for someone to perceive a satisfying roll on an actual phone.
-    COZY(205, 220, 480, 180L, 55L, 11),
+    COZY(360, 500, 1200, 650L, 70L, 12),
     BRISK(95, 80, 110, 90L, 50L, 8);
 
     /**
      * A die starts briskly and visibly settles rather than flashing every
-     * frame at a constant rate. Total preview: Cozy 1375ms, Brisk 680ms.
+     * frame at a constant rate. Total preview: Cozy 1852ms, Brisk 680ms.
      * UI timing only; neither value nor delay touches GameSession's PRNG.
      */
     fun dieFrameDelayMillis(frame: Int): Long {
