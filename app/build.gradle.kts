@@ -1,4 +1,5 @@
 import java.security.MessageDigest
+import java.util.zip.ZipInputStream
 import java.net.URI
 import java.awt.RenderingHints
 import java.awt.Color
@@ -96,6 +97,60 @@ val prepareCrossroadsLauncher = tasks.register("prepareCrossroadsLauncher") {
         check(ImageIO.write(layer, "png", output))
     }
 }
+
+// Private soundtrack input: explicit opt-in for owner builds, mandatory for release.
+val soundtrackZip = providers.gradleProperty("crossroadsSoundtrackZip")
+val soundtrackAssets = layout.buildDirectory.dir("generated/tabletopSoundtrack/assets")
+val soundtrackPins = mapOf(
+    "tabletop_01.m4a" to "4f5d43e6d0c23532e64450abab101419641dd7c75c4c1a74eb21b96e878b275d",
+    "tabletop_02.m4a" to "00e78e47b362419e7bba0abc9757976acac62f12bd69db6f7ae7e9db4a331957",
+    "tabletop_03.m4a" to "2f31914d2ec512fb957cce1ab9d3a66f0dec232c4327242a35959ece195abd21",
+    "tabletop_04.m4a" to "8a8926d7288879588ac86a4e62c3f0c0876531aab66e51e73ddb00e98bab47a7",
+    "tabletop_05.m4a" to "8c12b363aed8ef0376c841e556f9844a2c1d080242ae11974b3d39bd38db5eec",
+    "tabletop_06.m4a" to "ba3431e8329d321173b32b35335c8add59e8ce8509f83579383c45970b7902b2"
+)
+val prepareTabletopSoundtrack = tasks.register("prepareTabletopSoundtrack") {
+    inputs.property("pins", soundtrackPins)
+    inputs.files(soundtrackZip.map { rootProject.file(it) })
+    inputs.property("archiveProvided", soundtrackZip.isPresent)
+    outputs.dir(soundtrackAssets)
+    doLast {
+        val output = soundtrackAssets.get().asFile
+        output.deleteRecursively()
+        output.mkdirs()
+        val archive = soundtrackZip.orNull ?: return@doLast
+        fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256")
+            .digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+        val bytes = rootProject.file(archive).readBytes()
+        check(hash(bytes) == "e8f5c886cedb81881d23a4a8075ed33aa803ff9be77ffa2d58bc276099875fcd") {
+            "Tabletop soundtrack archive checksum mismatch"
+        }
+        val verified = mutableMapOf<String, ByteArray>()
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                val pin = soundtrackPins[entry.name]
+                if (pin != null) {
+                    check(!entry.isDirectory && entry.name !in verified)
+                    val track = zip.readBytes()
+                    check(hash(track) == pin) { "Soundtrack checksum mismatch: " + entry.name }
+                    verified[entry.name] = track
+                }
+                zip.closeEntry()
+            }
+        }
+        check(verified.keys == soundtrackPins.keys) { "Incomplete soundtrack archive" }
+        val folder = output.resolve("soundtrack").apply { mkdirs() }
+        verified.forEach { (name, track) -> folder.resolve(name).writeBytes(track) }
+    }
+}
+val requireReleaseSoundtrack = tasks.register("requireReleaseSoundtrack") {
+    dependsOn(prepareTabletopSoundtrack)
+    doLast {
+        check(soundtrackZip.isPresent) { "Release requires the private verified soundtrack archive" }
+    }
+}
+
 android {
     namespace = "com.playereden.gridmates.crossroads"
     compileSdk = 35
@@ -136,6 +191,8 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     sourceSets.getByName("main").assets.srcDir(rootProject.file("data"))
     sourceSets.getByName("main").assets.srcDir(startupAssetsDir)
+    sourceSets.getByName("main").assets.srcDir(soundtrackAssets)
+    androidResources { noCompress += "m4a" }
     sourceSets.getByName("main").res.srcDir(launcherResDir)
     // QA-only prototype assets; not bundled into the public release.
     sourceSets.getByName("debug").assets.srcDir(rootProject.file("design/prototypes"))
@@ -143,7 +200,8 @@ android {
     kotlinOptions { jvmTarget = "17" }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
-tasks.named("preBuild").configure { dependsOn(prepareStartupBranding, prepareCrossroadsLauncher) }
+tasks.named("preBuild").configure { dependsOn(prepareStartupBranding, prepareCrossroadsLauncher, prepareTabletopSoundtrack) }
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(requireReleaseSoundtrack) }
 dependencies {
     implementation(project(":core"))
     implementation("androidx.core:core-ktx:1.15.0")
