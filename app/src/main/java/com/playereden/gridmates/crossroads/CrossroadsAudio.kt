@@ -168,7 +168,14 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         musicPrefs.edit().putString("mode", mode.name).apply()
         publishMusicState()
     }
-    fun nextTrack() = selectTrack(TabletopSoundtrack.next(currentTrack.id).id)
+    fun nextTrack() {
+        if (closed) return
+        // Explicit skip advances even in repeat-one mode, but respects shuffle.
+        val nextMode = if (mode == SoundtrackMode.REPEAT_ONE) SoundtrackMode.SEQUENTIAL else mode
+        val track = rotation.next(currentTrack.id, nextMode)
+        musicPrefs.edit().putString("track", track.id).apply()
+        loadTrack(track)
+    }
     fun previousTrack() {
         val tracks = TabletopSoundtrack.tracks
         selectTrack(tracks[(tracks.indexOf(currentTrack) + tracks.size - 1) % tracks.size].id)
@@ -177,7 +184,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         if (closed) return
         userPaused = paused
         musicPrefs.edit().putBoolean("paused", paused).apply()
-        if (!paused) requestFocus()
+        reconcileFocus()
         updateMusicPlayback()
     }
 
@@ -217,6 +224,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
             player.setOnPreparedListener {
                 if (!closed && music === it) {
                     musicPrepared = true
+                    reconcileFocus()
                     updateMusicPlayback()
                 }
             }
@@ -227,6 +235,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
                 if (music === failed) {
                     musicFailed = true
                     releaseMusic()
+                    reconcileFocus()
                     publishMusicState()
                 }
                 true
@@ -235,6 +244,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         }.onFailure {
             musicFailed = true
             releaseMusic()
+            reconcileFocus()
             publishMusicState()
         }
     }
@@ -244,8 +254,18 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         activeStreams.clear()
     }
 
+    private fun needsFocus() = volume > 0f || (musicVolume > 0f && !userPaused && !musicFailed)
+
+    private fun reconcileFocus() {
+        if (!needsFocus()) {
+            manager.abandonAudioFocusRequest(focus)
+            requested = false
+            focused = false
+        } else requestFocus()
+    }
+
     private fun requestFocus() {
-        if (!foreground || closed || requested || (volume <= 0f && musicVolume <= 0f)) return
+        if (!foreground || closed || requested || !needsFocus()) return
         focused = manager.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         requested = focused
     }
@@ -259,7 +279,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
             if (foreground && focused && musicVolume > 0f && !userPaused) {
                 if (!player.isPlaying) player.start()
             } else if (player.isPlaying) player.pause()
-        }.onFailure { musicFailed = true; releaseMusic() }
+        }.onFailure { musicFailed = true; releaseMusic(); reconcileFocus() }
         publishMusicState()
     }
 
@@ -268,11 +288,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         volume = sfx.coerceIn(0f, 1f)
         musicVolume = score.coerceIn(0f, 1f)
         if (volume == 0f) stopEffects()
-        if (volume == 0f && musicVolume == 0f) {
-            manager.abandonAudioFocusRequest(focus)
-            requested = false
-            focused = false
-        } else requestFocus()
+        reconcileFocus()
         updateMusicPlayback()
     }
 
