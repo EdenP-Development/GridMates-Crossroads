@@ -386,6 +386,14 @@ private fun CrossroadsApp(
                             }
                         }
                     }
+                    Text("Playback mode", style = MaterialTheme.typography.labelLarge)
+                    SoundtrackMode.values().forEach { mode ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = mode == musicState.mode,
+                                onClick = { audio.setRotationMode(mode) })
+                            TextButton(onClick = { audio.setRotationMode(mode) }) { Text(mode.label) }
+                        }
+                    }
                     HorizontalDivider()
                     Text("Music · ${(musicVolume * 100).toInt()}%")
                     Slider(value = musicVolume, onValueChange = { value ->
