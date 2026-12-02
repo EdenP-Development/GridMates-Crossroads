@@ -1,5 +1,6 @@
 package com.playereden.gridmates.crossroads
 
+import androidx.compose.runtime.mutableStateOf
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -132,6 +133,36 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
 
     private var currentTrack = TabletopSoundtrack.defaultTrack
     private val assetContext = context.applicationContext
+    private var userPaused = false
+    internal data class MusicState(val track: SoundtrackTrack, val status: String, val userPaused: Boolean)
+    private val observableMusic = mutableStateOf(MusicState(currentTrack, "Loading", false))
+    val musicState: MusicState get() = observableMusic.value
+
+    private fun publishMusicState() {
+        val playing = musicPrepared && runCatching { music?.isPlaying == true }.getOrDefault(false)
+        val status = when {
+            musicFailed -> "Unavailable"
+            !musicPrepared -> "Loading"
+            playing -> "Playing"
+            userPaused -> "Paused"
+            musicVolume <= 0f -> "Muted"
+            else -> "Paused"
+        }
+        observableMusic.value = MusicState(currentTrack, status, userPaused)
+    }
+
+    fun selectTrack(id: String) { if (!closed) loadTrack(TabletopSoundtrack.resolve(id)) }
+    fun nextTrack() = selectTrack(TabletopSoundtrack.next(currentTrack.id).id)
+    fun previousTrack() {
+        val tracks = TabletopSoundtrack.tracks
+        selectTrack(tracks[(tracks.indexOf(currentTrack) + tracks.size - 1) % tracks.size].id)
+    }
+    fun setMusicPaused(paused: Boolean) {
+        if (closed) return
+        userPaused = paused
+        if (!paused) requestFocus()
+        updateMusicPlayback()
+    }
 
     init {
         pool.setOnLoadCompleteListener { _, id, status -> if (!closed && status == 0) ready.add(id) }
@@ -158,6 +189,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         releaseMusic()
         currentTrack = track
         musicFailed = false
+        publishMusicState()
         runCatching {
             val player = MediaPlayer()
             music = player
@@ -178,6 +210,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
                 if (music === failed) {
                     musicFailed = true
                     releaseMusic()
+                    publishMusicState()
                 }
                 true
             }
@@ -185,6 +218,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         }.onFailure {
             musicFailed = true
             releaseMusic()
+            publishMusicState()
         }
     }
 
@@ -200,14 +234,16 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
     }
 
     private fun updateMusicPlayback() {
-        if (!musicPrepared || musicFailed || closed) return
+        if (closed) return
+        if (!musicPrepared || musicFailed) { publishMusicState(); return }
         val player = music ?: return
         runCatching {
             player.setVolume(musicVolume, musicVolume)
-            if (foreground && focused && musicVolume > 0f) {
+            if (foreground && focused && musicVolume > 0f && !userPaused) {
                 if (!player.isPlaying) player.start()
             } else if (player.isPlaying) player.pause()
-        }
+        }.onFailure { musicFailed = true; releaseMusic() }
+        publishMusicState()
     }
 
     fun setVolumes(sfx: Float, score: Float) {
