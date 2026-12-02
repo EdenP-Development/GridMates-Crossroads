@@ -19,3 +19,27 @@ internal object TabletopSoundtrack {
         return tracks[(index + 1) % tracks.size]
     }
 }
+
+internal enum class SoundtrackMode(val label: String) {
+    SEQUENTIAL("In order"), SHUFFLE("Shuffle"), REPEAT_ONE("Repeat track");
+    companion object {
+        fun restore(value: String?) = values().firstOrNull { it.name == value } ?: SEQUENTIAL
+    }
+}
+
+/** Session-local shuffle bag; never consumes gameplay RNG or repeats across cycle boundaries. */
+internal class SoundtrackRotation(private val random: kotlin.random.Random = kotlin.random.Random.Default) {
+    private val remaining = mutableListOf<String>()
+    fun reset() { remaining.clear() }
+    fun next(current: String, mode: SoundtrackMode): SoundtrackTrack = when (mode) {
+        SoundtrackMode.SEQUENTIAL -> TabletopSoundtrack.next(current)
+        SoundtrackMode.REPEAT_ONE -> TabletopSoundtrack.resolve(current)
+        SoundtrackMode.SHUFFLE -> {
+            remaining.remove(current)
+            if (remaining.isEmpty()) {
+                remaining.addAll(TabletopSoundtrack.tracks.map { it.id }.filter { it != current }.shuffled(random))
+            }
+            TabletopSoundtrack.resolve(remaining.removeAt(0))
+        }
+    }
+}
