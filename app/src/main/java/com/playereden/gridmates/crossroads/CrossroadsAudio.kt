@@ -131,11 +131,14 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
             }
         }, Handler(Looper.getMainLooper())).build()
 
-    private var currentTrack = TabletopSoundtrack.defaultTrack
     private val assetContext = context.applicationContext
-    private var userPaused = false
-    internal data class MusicState(val track: SoundtrackTrack, val status: String, val userPaused: Boolean)
-    private val observableMusic = mutableStateOf(MusicState(currentTrack, "Loading", false))
+    private val musicPrefs = assetContext.getSharedPreferences("crossroads_music_corner_v1", Context.MODE_PRIVATE)
+    private var currentTrack = TabletopSoundtrack.resolve(musicPrefs.getString("track", null))
+    private var mode = SoundtrackMode.restore(musicPrefs.getString("mode", null))
+    private val rotation = SoundtrackRotation()
+    private var userPaused = musicPrefs.getBoolean("paused", false)
+    internal data class MusicState(val track: SoundtrackTrack, val status: String, val userPaused: Boolean, val mode: SoundtrackMode)
+    private val observableMusic = mutableStateOf(MusicState(currentTrack, "Loading", userPaused, mode))
     val musicState: MusicState get() = observableMusic.value
 
     private fun publishMusicState() {
@@ -148,10 +151,23 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
             musicVolume <= 0f -> "Muted"
             else -> "Paused"
         }
-        observableMusic.value = MusicState(currentTrack, status, userPaused)
+        observableMusic.value = MusicState(currentTrack, status, userPaused, mode)
     }
 
-    fun selectTrack(id: String) { if (!closed) loadTrack(TabletopSoundtrack.resolve(id)) }
+    fun selectTrack(id: String) {
+        if (closed) return
+        rotation.reset()
+        val track = TabletopSoundtrack.resolve(id)
+        musicPrefs.edit().putString("track", track.id).apply()
+        loadTrack(track)
+    }
+    fun setRotationMode(value: SoundtrackMode) {
+        if (closed || mode == value) return
+        mode = value
+        rotation.reset()
+        musicPrefs.edit().putString("mode", mode.name).apply()
+        publishMusicState()
+    }
     fun nextTrack() = selectTrack(TabletopSoundtrack.next(currentTrack.id).id)
     fun previousTrack() {
         val tracks = TabletopSoundtrack.tracks
@@ -160,6 +176,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
     fun setMusicPaused(paused: Boolean) {
         if (closed) return
         userPaused = paused
+        musicPrefs.edit().putBoolean("paused", paused).apply()
         if (!paused) requestFocus()
         updateMusicPlayback()
     }
@@ -174,7 +191,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
             }
         }
         // Production assets are imported privately at build time. Missing assets stay silent.
-        loadTrack(TabletopSoundtrack.defaultTrack)
+        loadTrack(currentTrack)
     }
 
     private fun releaseMusic() {
@@ -204,7 +221,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
                 }
             }
             player.setOnCompletionListener {
-                if (!closed && music === it) loadTrack(TabletopSoundtrack.next(currentTrack.id))
+                if (!closed && music === it) loadTrack(rotation.next(currentTrack.id, mode))
             }
             player.setOnErrorListener { failed, _, _ ->
                 if (music === failed) {
