@@ -637,6 +637,8 @@ private fun CrossroadsApp(
             } else {
                 ((System.currentTimeMillis() - matchStartedAtEpochMillis).coerceAtLeast(0L) / 1000L)
             }
+            if (appInForeground && !(startedFromCheckpoint && revision == 0))
+                audio.play(TabletopCue.FINISH)
             resultsPresented = true
             showResults = true
         }
@@ -948,6 +950,17 @@ private fun CrossroadsApp(
         localIsCurrentSeat && !state.players[state.playerIndex].isBot &&
         game.availableRoutes().size >= 2 && turnReady &&
         !routeDialogDismissed && !inspectBoard && !confirmExit && !showGuide
+    // Announce a new actionable junction once, not every reopening of its sheet.
+    var lastAudibleFork by remember(activeMatchId) { mutableStateOf<String?>(null) }
+    val audibleFork = if (routeChoiceSheetVisible && state != null)
+        "${state.revision}:${state.playerIndex}:${state.players[state.playerIndex].position}" else null
+    LaunchedEffect(activeMatchId, audibleFork) {
+        if (audibleFork != null && audibleFork != lastAudibleFork) {
+            lastAudibleFork = audibleFork
+            if (appInForeground && !(startedFromCheckpoint && revision == 0))
+                audio.play(TabletopCue.FORK)
+        }
+    }
     // A real game viewport hides Android system chrome during an active match.
     // The home / lobby / dialogs retain their normal app presentation.
     val matchIsImmersive = game != null && lanScreen == LanScreen.NONE
@@ -1008,7 +1021,7 @@ private fun CrossroadsApp(
                 audio.play(TabletopCue.CLICK)
                 start(seats, localPlayers, opponents, starter)
             },
-            onAudioSettings = { showAudioSettings = true },
+            onAudioSettings = { audio.play(TabletopCue.CLICK); showAudioSettings = true },
             selectedCourseId = selectedCourseId,
             regionalCourseId = regionalBoard?.id,
             convergenceCourseId = convergenceBoard?.id,
