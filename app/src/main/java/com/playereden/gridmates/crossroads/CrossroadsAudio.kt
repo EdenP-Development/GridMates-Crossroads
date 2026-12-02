@@ -9,6 +9,7 @@ import android.media.SoundPool
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -114,6 +115,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
     private var musicPrepared = false
     private var musicFailed = false
     private val activeStreams = ArrayDeque<Int>()
+    private val lastCueTime = mutableMapOf<TabletopCue, Long>()
     var volume = .7f
     var musicVolume = 0f
         private set
@@ -309,9 +311,30 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         val id = ids[cue] ?: return
         if (id !in ready) return
         if (!focused) return
-        val gain = volume.coerceIn(0f, 1f)
-        val stream = pool.play(id, gain, gain, 1, 0, 1f)
+        val now = SystemClock.elapsedRealtime()
+        val minimumGap = when (cue) {
+            TabletopCue.STEP -> 65L
+            TabletopCue.CLICK -> 70L
+            else -> 100L
+        }
+        val previous = lastCueTime[cue]
+        if (previous != null && now - previous < minimumGap) return
+        val balance = when (cue) {
+            TabletopCue.STEP -> .48f
+            TabletopCue.CLICK -> .65f
+            TabletopCue.LAND -> .82f
+            else -> 1f
+        }
+        val priority = when (cue) {
+            TabletopCue.FINISH -> 4
+            TabletopCue.FORK, TabletopCue.BENEFIT, TabletopCue.HAZARD, TabletopCue.MISCHIEF -> 3
+            TabletopCue.ROLL, TabletopCue.SETTLE, TabletopCue.LAND -> 2
+            else -> 1
+        }
+        val gain = volume.coerceIn(0f, 1f) * balance
+        val stream = pool.play(id, gain, gain, priority, 0, 1f)
         if (stream != 0) {
+            lastCueTime[cue] = now
             if (activeStreams.size >= 8) activeStreams.removeFirst()
             activeStreams.addLast(stream)
         }
