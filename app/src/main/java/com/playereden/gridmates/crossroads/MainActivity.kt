@@ -351,11 +351,42 @@ private fun CrossroadsApp(
         mutableStateOf(prefs.getBoolean("feel_touch_feedback_v1", true))
     }
     if (showAudioSettings) {
+        val musicState = audio.musicState
+        var showTracks by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showAudioSettings = false },
             title = { Text("Audio & feedback") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Music Corner", style = MaterialTheme.typography.titleMedium)
+                    Text(musicState.track.title, style = MaterialTheme.typography.bodyLarge)
+                    Text("Tabletop Strategy · " + musicState.status,
+                        style = MaterialTheme.typography.bodySmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = { audio.previousTrack() }) { Text("Previous") }
+                        TextButton(onClick = { audio.setMusicPaused(!musicState.userPaused) },
+                            enabled = musicState.status != "Unavailable") {
+                            Text(if (musicState.userPaused) "Resume" else "Pause")
+                        }
+                        TextButton(onClick = { audio.nextTrack() }) { Text("Next") }
+                    }
+                    TextButton(onClick = { showTracks = !showTracks }) {
+                        Text(if (showTracks) "Hide soundtrack" else "Choose track")
+                    }
+                    if (showTracks) {
+                        TabletopSoundtrack.tracks.forEach { track ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = track.id == musicState.track.id,
+                                    onClick = { audio.selectTrack(track.id) })
+                                TextButton(onClick = { audio.selectTrack(track.id) },
+                                    modifier = Modifier.weight(1f)) { Text(track.title) }
+                            }
+                        }
+                    }
+                    HorizontalDivider()
                     Text("Music · ${(musicVolume * 100).toInt()}%")
                     Slider(value = musicVolume, onValueChange = { value ->
                         musicVolume = value
