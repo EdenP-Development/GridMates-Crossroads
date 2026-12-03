@@ -111,7 +111,8 @@ val soundtrackPins = mapOf(
 )
 val prepareTabletopSoundtrack = tasks.register("prepareTabletopSoundtrack") {
     inputs.property("pins", soundtrackPins)
-    inputs.files(soundtrackZip.map { rootProject.file(it) })
+    // Gradle requires a present file-collection provider even when no archive is supplied.
+    inputs.files(soundtrackZip.map { listOf(rootProject.file(it)) }.orElse(emptyList<java.io.File>()))
     inputs.property("archiveProvided", soundtrackZip.isPresent)
     outputs.dir(soundtrackAssets)
     doLast {
