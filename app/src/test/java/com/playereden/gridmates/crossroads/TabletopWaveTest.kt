@@ -14,6 +14,8 @@ class TabletopWaveTest {
             assertTrue(a.any { it.toInt() != 0 })
             assertTrue(a.all { kotlin.math.abs(it.toInt()) < 20000 })
             assertEquals(0, a.first().toInt())
+            assertEquals(0, a.last().toInt())
+            assertTrue(a.maxOf { kotlin.math.abs(it.toInt()) } < 19000)
             assertTrue(a.size < 22050)
         }
     }
