@@ -144,10 +144,12 @@ val prepareTabletopSoundtrack = tasks.register("prepareTabletopSoundtrack") {
         verified.forEach { (name, track) -> folder.resolve(name).writeBytes(track) }
     }
 }
+val sourceValidationOnly = providers.gradleProperty("crossroadsSourceValidationOnly").map { it == "true" }.orElse(false)
 val requireReleaseSoundtrack = tasks.register("requireReleaseSoundtrack") {
     dependsOn(prepareTabletopSoundtrack)
     doLast {
-        check(soundtrackZip.isPresent) { "Release requires the private verified soundtrack archive" }
+        check(soundtrackZip.isPresent || sourceValidationOnly.get()) { "Release requires the private verified soundtrack archive" }
+        check(!(soundtrackZip.isPresent && sourceValidationOnly.get())) { "Source validation must not import private soundtrack assets" }
     }
 }
 
