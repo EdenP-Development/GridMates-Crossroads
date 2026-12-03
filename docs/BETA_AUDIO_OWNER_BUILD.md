@@ -1,6 +1,6 @@
 # BETA-AUDIO-02.06C — Owner build acceptance
 
-Status: implementation present; Android compilation and owner acceptance NOT confirmed.
+Status: Android source QA and rules/design CI passed; full soundtrack packaging, owner signing and physical acceptance NOT confirmed.
 
 ## Baselines
 - Runtime starting point: 4948e5d0cbd14cd6932db58c7ad0696ee7a99d9c.
@@ -20,3 +20,10 @@ Use a controlled private workspace; do not put archives or keys in the public cl
 
 ## Acceptance
 Install over 3004 without uninstalling; verify in-progress and completed matches, settings, all six tracks offline, focus interruption, foreground/background, manual pause, volume, shuffle, repeat and track selection. Check dice, movement, encounters, junction and finish sound cues on phone/tablet. Review rights and publication readiness separately. Keep engagement and presentation audits after integrated acceptance.
+
+## Source acceptance checkpoint — 2026-12-03
+- Draft PR #126, source head 3b31033a8c660014b3a7d597ae4ad969abf12938; Android QA run 47073007989 (#1130) passed, including core and Android unit tests, debug lint, debug APK, unsigned release source-only validation and QA identity verification.
+- Tested merge revision: babfbf288f4f16b0243d262506d8bac6deb8f361. QA 2130 artifact 15701704427, 20381070 bytes (archive), separate .qa package, no production soundtrack. Not an upgrade for owner build 3004.
+- Rules/design run 47073008168 (#546) passed on retry after dependency-resolution failure. Native visual workflow skipped.
+- The earlier fixture and archive verification claims are historical records; retain actual private byte-level evidence independently before owner signing. Do not infer soundtrack-equipped APK acceptance from source-only CI.
+- Keep PR draft; no merge, signing or distribution authorization. Next: private archive import, exact APK verification, original certificate signing, install-over and device acceptance.
