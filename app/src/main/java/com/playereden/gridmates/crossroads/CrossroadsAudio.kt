@@ -34,14 +34,61 @@ internal object TabletopWave {
     fun pcm(cue: TabletopCue): ShortArray {
         val rate = 22050
         val count = rate * cue.durationMs / 1000
-        val segment = count / cue.notes.size
+        val mix = DoubleArray(count)
+        // Fixed local seed: texture never touches match randomness.
+        val noise = kotlin.random.Random(701 + cue.ordinal)
+        fun impact(atMs: Int, frequency: Double, gain: Double, decay: Double) {
+            val start = atMs * rate / 1000
+            var filtered = 0.0
+            for (i in start until count) {
+                val t = (i - start).toDouble() / rate
+                if (t > .095) break
+                filtered = .65 * filtered + .35 * (noise.nextDouble() * 2 - 1)
+                val envelope = minOf(1.0, t / .0015, (.095 - t) / .008)
+                    .coerceAtLeast(0.0) * exp(-t * decay)
+                val phase = 2 * Math.PI * frequency * t
+                mix[i] += gain * envelope * (.55 * sin(phase) +
+                    .23 * sin(phase * 2.71) + .12 * sin(phase * 4.13) + .30 * filtered)
+            }
+        }
+        when (cue) {
+            TabletopCue.CLICK -> impact(0, 740.0, .42, 105.0)
+            TabletopCue.STEP -> impact(0, 390.0, .55, 85.0)
+            TabletopCue.LAND -> {
+                impact(0, 240.0, .82, 53.0)
+                impact(19, 570.0, .22, 100.0)
+            }
+            TabletopCue.SETTLE -> {
+                impact(0, 310.0, .88, 70.0)
+                impact(23, 680.0, .30, 105.0)
+            }
+            TabletopCue.ROLL -> {
+                val times = intArrayOf(0, 34, 73, 116, 165, 224, 267)
+                times.forEachIndexed { i, ms ->
+                    impact(ms, 350.0 + noise.nextDouble() * 390.0,
+                        .78 - i * .065, 82.0 + i * 5)
+                }
+            }
+            else -> {
+                val segment = count / cue.notes.size
+                cue.notes.forEachIndexed { index, frequency ->
+                    val start = index * segment
+                    val length = if (index == cue.notes.lastIndex) count - start else segment
+                    for (j in 0 until length) {
+                        val t = j.toDouble() / rate
+                        val tail = (length - 1 - j).toDouble() / rate
+                        val envelope = minOf(1.0, t / .006, tail / .014)
+                            .coerceAtLeast(0.0) * exp(-t * 19)
+                        val phase = 2 * Math.PI * frequency * t
+                        mix[start + j] += .82 * envelope *
+                            (sin(phase) + .19 * sin(phase * 2) + .08 * sin(phase * 3))
+                    }
+                }
+            }
+        }
         return ShortArray(count) { i ->
-            val note = (i / segment).coerceAtMost(cue.notes.lastIndex)
-            val t = (i % segment).toDouble() / rate
-            val f = cue.notes[note].toDouble()
-            val envelope = (t * 450).coerceAtMost(1.0) * exp(-t * 34)
-            val wave = sin(2 * Math.PI * f * t) + .28 * sin(2 * Math.PI * f * 2.37 * t)
-            (wave * envelope * 10500).toInt().coerceIn(-32767, 32767).toShort()
+            val edge = minOf(1.0, i / 44.0, (count - 1 - i) / 132.0).coerceAtLeast(0.0)
+            (mix[i] * edge * 12500).toInt().coerceIn(-19000, 19000).toShort()
         }
     }
 
@@ -194,7 +241,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         pool.setOnLoadCompleteListener { _, id, status -> if (!closed && status == 0) ready.add(id) }
         TabletopCue.values().forEach { cue ->
             runCatching {
-                val file = File(context.cacheDir, "crossroads_cue_v1_${cue.name}.wav")
+                val file = File(context.cacheDir, "crossroads_cue_v2_${cue.name}.wav")
                 file.writeBytes(TabletopWave.wav(cue))
                 ids[cue] = pool.load(file.absolutePath, 1)
             }
