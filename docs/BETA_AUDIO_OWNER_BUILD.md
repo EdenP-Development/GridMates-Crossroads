@@ -1,0 +1,22 @@
+# BETA-AUDIO-02.06C — Owner build acceptance
+
+Status: implementation present; Android compilation and owner acceptance NOT confirmed.
+
+## Baselines
+- Runtime starting point: 4948e5d0cbd14cd6932db58c7ad0696ee7a99d9c.
+- Previous signed owner build: 3004; preserve it and its original signing identity.
+- Audio development branch: feature/beta-audio-02-runtime-soundtrack.
+- Public QA trigger checkpoint: fe8c4b6312e19ff2636fd70d3211e65f2eaf5fad.
+- Recovery documentation checkpoint: f83b7398add35834d3be3092b61aa3d0cfcc3246 (separate history; do not reset runtime to it).
+
+## Evidence (2026-12-03)
+Original private runtime ZIP recovered; 13548650 bytes; SHA-256 e8f5c886cedb81881d23a4a8075ed33aa803ff9be77ffa2d58bc276099875fcd. ZIP CRC and six pinned member hashes independently checked. Locally executed the APK checker logic with actual production audio in ZIP fixtures: valid accepted; missing, duplicate, extra, compressed, modified and empty soundtrack rejected (7/7). These are not compiled APKs. No Gradle or Android SDK available in current local execution environment. GitHub status and PR-workflow queries for fe8c4b6 returned empty; push workflow status not established by those results.
+
+## Source QA
+Use the existing Android QA workflow or configured JDK 17, Gradle 8.11.1, Android SDK 35 environment. Run core tests, Android debug unit tests, lint, and debug assembly without private assets. For unsigned release source-only validation add -PcrossroadsSourceValidationOnly=true. Never sign or distribute source-only artifacts as owner candidates. No private audio in public workflow artifacts.
+
+## Private owner build
+Use a controlled private workspace; do not put archives or keys in the public clone, logs, caches or public artifacts. Recover the original ZIP from the existing owner-only archive (private locators omitted). Supply its absolute local path using -PcrossroadsSoundtrackZip=<path> and a uniquely allocated versionCode greater than 3004. Do not enable source-validation mode. Run :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleRelease with these properties. Run python3 tools/check_soundtrack_apk.py app/build/outputs/apk/release/app-release-unsigned.apk. Verify package com.playereden.gridmates.crossroads, label Crossroads, offline permissions, and unsigned identity. Sign only through an approved private environment using the existing owner certificate (SHA-256 e13d5b336c01a7ca4f29e83072ac304adc3a4233cf484b43268a88aec3f28914); do not create a replacement key. Check signed APK alignment, identity, version and six assets again; retain a checksum receipt privately. Existing public owner workflow is intentionally blocked on audio branch pending an approved private route. No public upload or merge authorization.
+
+## Acceptance
+Install over 3004 without uninstalling; verify in-progress and completed matches, settings, all six tracks offline, focus interruption, foreground/background, manual pause, volume, shuffle, repeat and track selection. Check dice, movement, encounters, junction and finish sound cues on phone/tablet. Review rights and publication readiness separately. Keep engagement and presentation audits after integrated acceptance.
