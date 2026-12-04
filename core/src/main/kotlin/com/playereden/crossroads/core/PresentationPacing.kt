@@ -33,6 +33,13 @@ enum class PresentationSpeed(
 
 /** Shared timing math keeps the animated board and turn gating in sync. */
 object PresentationPacing {
+    /** Nonblocking reveal lifetime, including a reading window after travel. */
+    fun encounterRevealMillis(speed: PresentationSpeed, transitionMillis: Long): Long {
+        val normal = if (speed == PresentationSpeed.COZY) 2100L else 1250L
+        val afterTravel = if (speed == PresentationSpeed.COZY) 1000L else 650L
+        return maxOf(normal, transitionMillis.coerceAtLeast(0L) + afterTravel)
+    }
+
     /** Keep turn-opening anticipation; shorten only within-turn bot decisions. */
     fun aiDecisionDelay(phase: Phase, speed: PresentationSpeed): Long =
         when (phase) {
