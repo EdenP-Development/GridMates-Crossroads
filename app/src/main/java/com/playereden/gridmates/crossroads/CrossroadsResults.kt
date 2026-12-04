@@ -178,14 +178,6 @@ internal fun CrossroadsResultsContent(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        if (victoryArtwork != null) {
-            Image(
-                bitmap = victoryArtwork,
-                contentDescription = null, // Winner and time remain readable text.
-                modifier = Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(12.dp)),
-                contentScale = ContentScale.Crop
-            )
-        }
         TabletopPanel(
             color = if (localWon == true)
                 Color(0xFFE4EAD5) else Color(0xFFF0E5CF),
@@ -218,6 +210,14 @@ internal fun CrossroadsResultsContent(
                 }
             }
         }
+        if (victoryArtwork != null && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f) {
+            Image(
+                bitmap = victoryArtwork,
+                contentDescription = null, // Winner and time remain readable text.
+                modifier = Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Crop
+            )
+        }
         if (equalRound) {
             Text(
                 if (finishReceipt != null)
@@ -227,14 +227,23 @@ internal fun CrossroadsResultsContent(
                 color = Earth
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ResultStat("Rounds", "$roundCount", Modifier.weight(1f))
-            ResultStat("Time", "${elapsedSeconds / 60}m ${elapsedSeconds % 60}s",
-                Modifier.weight(1f))
-            ResultStat("Players", "${state.players.size}", Modifier.weight(1f))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val time = "${elapsedSeconds / 60}m ${elapsedSeconds % 60}s"
+            // Prefer readable labels over a fixed three-column arrangement.
+            if (maxWidth.value / fontScale < 300f) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ResultStat("Rounds", "$roundCount", Modifier.fillMaxWidth())
+                    ResultStat("Time", time, Modifier.fillMaxWidth())
+                    ResultStat("Players", "${state.players.size}", Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ResultStat("Rounds", "$roundCount", Modifier.weight(1f))
+                    ResultStat("Time", time, Modifier.weight(1f))
+                    ResultStat("Players", "${state.players.size}", Modifier.weight(1f))
+                }
+            }
         }
 
         // Show the *complete* last outcome before secondary traveler details,
