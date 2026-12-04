@@ -464,6 +464,15 @@ class GameSession(
         if (phase == Phase.TARGET) players.indices.filter { it != currentIndex && players[it].position != board.finish }
         else emptyList()
 
+    /** Read-only consequence of selecting a currently legal mischief target. */
+    fun targetConsequence(index: Int): String? {
+        if (index !in availableTargets()) return null
+        val target = players[index]
+        if (target.shield) return "Remove shield"
+        val setback = pendingPrank.coerceAtMost((target.traversed.size - 1).coerceAtLeast(0))
+        return if (setback == 0) "Already at Start" else "Back ${spacesText(setback)}"
+    }
+
     fun chooseTarget(index: Int) {
         require(phase == Phase.TARGET) { "No mischief target pending" }
         require(index in availableTargets()) { "Invalid target" }
