@@ -497,7 +497,7 @@ private fun CrossroadsApp(
             recentReveal = latestNote
             // Keep encounter feedback readable without slowing the next action.
             // Capture the selected pace at reveal time, like the dice animation.
-            delay(if (speed == PresentationSpeed.COZY) 2100L else 1250L)
+            delay(PresentationPacing.encounterRevealMillis(speed, transitionDelay))
             recentReveal = null
         }
     }
@@ -1502,7 +1502,12 @@ private fun CrossroadsApp(
                                 turnReady
                         )
                     ) {
-                        Text(actionNote, color = Bark,
+                        val compactNote = recentReveal?.takeIf { state.phase == Phase.ROLL && !game.finalRoundPending }
+                        Text(
+                            if (compactNote != null)
+                                "${compactNote.title} · ${displayNarrative(compactNote.outcome)}"
+                            else actionNote,
+                            color = Bark,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 2,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
