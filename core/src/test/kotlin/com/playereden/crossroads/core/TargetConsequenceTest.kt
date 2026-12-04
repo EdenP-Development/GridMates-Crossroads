@@ -72,6 +72,29 @@ class TargetConsequenceTest {
         assertEquals("N1", g.snapshot().players[0].position)
     }
 
+    @Test fun correctedPresentationPreservesHistoricalReplayText() {
+        val g = pendingAgainstFirstSeat(1)
+        g.chooseTarget(0)
+        val snapshot = g.snapshot()
+        val note = snapshot.encounters.last()
+        assertTrue(note.outcome.endsWith("back 2!"))
+        assertTrue(g.presentedEncounter(note).outcome.endsWith("back 1 space!"))
+        assertEquals(g.presentedEncounter(note).outcome, g.presentedNarrative(snapshot))
+        val checkpoint = g.checkpoint("corrected-narrative", 1L)
+        val restored = GameSession.restore(board(), events, checkpoint)
+        assertEquals(checkpoint, restored.checkpoint("corrected-narrative", 1L))
+        assertEquals(g.presentedEncounter(note), restored.presentedEncounter(note))
+        assertEquals(g.presentedNarrative(snapshot), restored.presentedNarrative(restored.snapshot()))
+    }
+
+    @Test fun startBoundaryPresentationReportsNoMovement() {
+        val g = game(1)
+        g.roll()
+        g.chooseTarget(1)
+        val snapshot = g.snapshot()
+        assertTrue(g.presentedEncounter(snapshot.encounters.last()).outcome.endsWith("already at Start."))
+    }
+
     @Test fun previewsPreserveCheckpointAndReplay() {
         val g = pendingAgainstFirstSeat(4)
         val before = g.checkpoint("target-preview", 1L)
