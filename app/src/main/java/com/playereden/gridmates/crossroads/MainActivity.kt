@@ -1789,7 +1789,10 @@ private fun CrossroadsApp(
                                                             game.steadyTravelChosen,
                                                             game.routeEncounterAvailable
                                                         )
-                                                    else (choice?.description ?: "Follow this trail"),
+                                                    else listOfNotNull(
+                                                        choice?.description ?: "Follow this trail",
+                                                        game.originalRouteForecast(route.id)
+                                                    ).joinToString("\n"),
                                                 risk = choice?.risk,
                                                 distance = if (game.playtestRules) null else routeDistances[route.id]
                                             )
