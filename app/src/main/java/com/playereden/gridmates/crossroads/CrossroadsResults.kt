@@ -275,8 +275,12 @@ internal fun CrossroadsResultsContent(
                         .background(SeatColors[index % SeatColors.size],
                             androidx.compose.foundation.shape.CircleShape)
                 )
-                Text(displayName(player.name), modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(displayName(player.name), style = MaterialTheme.typography.bodyMedium)
+                    val steps = (player.traversed.size - 1).coerceAtLeast(0)
+                    Text("$steps ${if (steps == 1) "space" else "spaces"} along final trail",
+                        style = MaterialTheme.typography.labelSmall, color = Earth)
+                }
                 Text(
                     when {
                         index == winnerIndex && equalRound -> "Final-round winner"
@@ -291,6 +295,8 @@ internal fun CrossroadsResultsContent(
                 )
             }
         }
+        Text("Final trail counts exclude retraced steps. They are not finishing positions.",
+            style = MaterialTheme.typography.labelSmall, color = Earth)
         Text("Match time includes pauses and map inspection.",
             style = MaterialTheme.typography.labelSmall, color = Earth)
     }
