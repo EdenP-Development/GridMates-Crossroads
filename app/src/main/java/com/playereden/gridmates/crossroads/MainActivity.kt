@@ -495,7 +495,9 @@ private fun CrossroadsApp(
                 else -> TabletopCue.BENEFIT
             })
             recentReveal = latestNote
-            delay(2100)
+            // Keep encounter feedback readable without slowing the next action.
+            // Capture the selected pace at reveal time, like the dice animation.
+            delay(if (speed == PresentationSpeed.COZY) 2100L else 1250L)
             recentReveal = null
         }
     }
