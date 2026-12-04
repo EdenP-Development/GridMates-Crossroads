@@ -33,6 +33,14 @@ enum class PresentationSpeed(
 
 /** Shared timing math keeps the animated board and turn gating in sync. */
 object PresentationPacing {
+    /** Keep turn-opening anticipation; shorten only within-turn bot decisions. */
+    fun aiDecisionDelay(phase: Phase, speed: PresentationSpeed): Long =
+        when (phase) {
+            Phase.ROUTE, Phase.ENCOUNTER, Phase.TARGET ->
+                if (speed == PresentationSpeed.COZY) 250L else 50L
+            else -> speed.aiBreathMillis
+        }
+
     /** Keep the camera on the person who just moved, even if their turn ended. */
     fun mover(before: Snapshot, after: Snapshot): Int =
         before.players.indices.maxByOrNull { index ->
