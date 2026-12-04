@@ -139,8 +139,10 @@ class GameSession(
     // Presentation corrections are reconstructed by action replay, never serialized.
     // Preserve the exact historical snapshot text for existing checkpoint validation.
     private val presentedEncounterLog = mutableListOf<EncounterNote>()
+    private var narrativeCorrection: Triple<Int, String, String>? = null
     private fun recordEncounter(title: String, outcome: String, kind: String,
-                                presentedOutcome: String = outcome) {
+                                presentedOutcome: String = outcome, presentedMessage: String? = null) {
+        narrativeCorrection = presentedMessage?.let { Triple(turn, lastMessage, it) }
         val note = EncounterNote(turn, players[currentIndex].name, title, outcome, kind)
         encounterLog.add(note)
         presentedEncounterLog.add(note.copy(outcome = presentedOutcome))
@@ -157,6 +159,9 @@ class GameSession(
 
     fun presentedNarrative(state: Snapshot): String {
         val note = state.encounters.lastOrNull()
+        val correction = narrativeCorrection
+        if (note != null && correction != null && note.turn == correction.first &&
+            state.lastMessage == correction.second) return correction.third
         return if (note != null && note.outcome == state.lastMessage)
             presentedEncounter(note).outcome else state.lastMessage
     }
@@ -465,9 +470,11 @@ class GameSession(
                             recordEncounter(title, "Steady blocked the setback", "benefit")
                             progress()
                         } else {
-                            moveBack(players[currentIndex], event.effect.spaces)
+                            val actual = moveBack(players[currentIndex], event.effect.spaces)
                             lastMessage = "${players[currentIndex].name} risked $route: $title! Back ${event.effect.spaces}."
-                            recordEncounter(title, "Risk failed: back ${event.effect.spaces}", "setback")
+                            val consequence = setbackPresentation(actual)
+                            recordEncounter(title, "Risk failed: back ${event.effect.spaces}", "setback",
+                                consequence, "${players[currentIndex].name} risked $route: $title! $consequence.")
                             finishTurn()
                         }
                     }
@@ -930,9 +937,11 @@ class GameSession(
                     recordEncounter(title, "Steady footing blocked the setback", "benefit")
                     progress()
                 } else {
-                    moveBack(players[currentIndex], event.effect.spaces)
+                    val actual = moveBack(players[currentIndex], event.effect.spaces)
                     lastMessage = "${players[currentIndex].name}: $title! Back ${event.effect.spaces}."
-                    recordEncounter(title, "Route setback: back ${spacesText(event.effect.spaces)}", "setback")
+                    val consequence = setbackPresentation(actual)
+                    recordEncounter(title, "Route setback: back ${spacesText(event.effect.spaces)}", "setback",
+                        consequence, "${players[currentIndex].name}: $title! $consequence.")
                     finishTurn()
                 }
             }
@@ -985,7 +994,8 @@ class GameSession(
         when (effect.type) {
             "advance" -> {
                 lastMessage = "${players[currentIndex].name}: $encounterTitle! Move +${effect.spaces}."
-                recordEncounter(encounterTitle, "Moved ahead ${spacesText(effect.spaces)}", "benefit")
+                recordEncounter(encounterTitle, "Moved ahead ${spacesText(effect.spaces)}", "benefit",
+                    "Bonus movement: +${spacesText(effect.spaces)}")
                 remainingSteps = effect.spaces
                 if (remainingSteps > 0) progress() else finishTurn()
             }
@@ -995,9 +1005,11 @@ class GameSession(
                     lastMessage = "${players[currentIndex].name} steadied against $encounterTitle."
                     recordEncounter(encounterTitle, "Steady footing blocked the setback", "benefit")
                 } else {
-                    moveBack(players[currentIndex], effect.spaces)
+                    val actual = moveBack(players[currentIndex], effect.spaces)
                     lastMessage = "${players[currentIndex].name}: $encounterTitle! Back ${effect.spaces}."
-                    recordEncounter(encounterTitle, "Moved back ${spacesText(effect.spaces)}", "setback")
+                    val consequence = setbackPresentation(actual)
+                    recordEncounter(encounterTitle, "Moved back ${spacesText(effect.spaces)}", "setback",
+                        consequence, "${players[currentIndex].name}: $encounterTitle! $consequence.")
                 }
                 finishTurn()
             }
@@ -1022,11 +1034,16 @@ class GameSession(
         }
     }
 
-    private fun moveBack(player: Player, spaces: Int) {
+    private fun setbackPresentation(actual: Int): String =
+        if (actual == 0) "Already at Start" else "Moved back ${spacesText(actual)}"
+
+    private fun moveBack(player: Player, spaces: Int): Int {
+        val before = player.traversed.size
         repeat(spaces) {
             if (player.traversed.size > 1) player.traversed.removeAt(player.traversed.lastIndex)
         }
         player.position = player.traversed.last()
+        return before - player.traversed.size
     }
 
     private fun declareWinner() {
