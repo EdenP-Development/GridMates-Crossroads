@@ -486,7 +486,7 @@ private fun CrossroadsApp(
         label = "dice-wobble"
     )
     var recentReveal by remember(game) { mutableStateOf<EncounterNote?>(null) }
-    val latestNote = state?.encounters?.lastOrNull()
+    val latestNote = state?.encounters?.lastOrNull()?.let { game?.presentedEncounter(it) ?: it }
     LaunchedEffect(game, latestNote) {
         if (latestNote != null && !(startedFromCheckpoint && revision == 0)) {
             if (appInForeground) audio.play(when (latestNote.kind) {
@@ -1484,7 +1484,7 @@ private fun CrossroadsApp(
                             phase = state.phase,
                             botTurn = state.players[state.playerIndex].isBot,
                             actorName = currentName,
-                            latestAction = displayNarrative(state.lastMessage)
+                            latestAction = displayNarrative(game.presentedNarrative(state))
                         )
                     // Long encounter explanations should not be clipped while
                     // an otherwise empty action dock occupies the bottom.
@@ -1853,7 +1853,7 @@ private fun CrossroadsApp(
                                     Text("Turn ${note.turn} · ${displayRecordedName(note.actor)}",
                                         style = MaterialTheme.typography.labelSmall, color = Bark)
                                     Text(note.title, fontWeight = FontWeight.SemiBold, color = Forest)
-                                    Text(displayNarrative(note.outcome), style = MaterialTheme.typography.bodySmall, color = Bark)
+                                    Text(displayNarrative(game.presentedEncounter(note).outcome), style = MaterialTheme.typography.bodySmall, color = Bark)
                                 }
                             }
                         }
