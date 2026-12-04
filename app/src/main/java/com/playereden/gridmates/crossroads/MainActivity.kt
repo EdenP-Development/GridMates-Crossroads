@@ -1998,7 +1998,8 @@ private fun CrossroadsApp(
                                 }
                             }
                             CrossroadsResultsContent(
-                                state = state,
+                                // Results are presentation only; keep the verified snapshot intact.
+                                state = state.copy(encounters = state.encounters.map(game::presentedEncounter)),
                                 courseId = board.id,
                                 elapsedSeconds = finishedElapsedSeconds,
                                 finishReceipt = game.fairFinishReceipt,
