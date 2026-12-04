@@ -2005,6 +2005,11 @@ private fun CrossroadsApp(
                                 finishReceipt = game.fairFinishReceipt,
                                 displayName = ::displayRecordedName,
                                 displayNarrative = ::displayNarrative,
+                                localSeatIndex = when (lanRole) {
+                                    LanRole.GUEST -> 1
+                                    LanRole.HOST -> 0
+                                    LanRole.OFFLINE -> state.players.indices.singleOrNull { !state.players[it].isBot }
+                                },
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                             TabletopPrimaryActionButton(
