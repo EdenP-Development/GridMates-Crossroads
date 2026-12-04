@@ -409,6 +409,10 @@ internal fun CrossroadsHomeScreen(
                 Text(if (showExtraOptions) "Hide options" else "More options", textAlign = TextAlign.Center)
             }
         }
+        OutlinedButton(onClick = onAudioSettings,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text("Music Corner & sound", textAlign = TextAlign.Center)
+        }
         if (BuildConfig.DEBUG) {
         Text("Nearby · Two phones on the same Wi-Fi", style = MaterialTheme.typography.bodySmall,
             color = Muted)
@@ -524,8 +528,6 @@ internal fun CrossroadsHomeScreen(
             )
         }
         }
-        OutlinedButton(onClick = onAudioSettings,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Audio & feedback") }
         HomeSectionHeading("Local progress")
         OutlinedButton(onClick = { showAbout = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("About & data") }
