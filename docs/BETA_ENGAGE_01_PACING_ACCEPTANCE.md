@@ -38,3 +38,9 @@ Run each row in both modes; record device, APK version/hash, course, seats, obse
 
 ## Disposition
 Source acceptance passed at baseline; human enjoyment, motion comfort, readability and physical acceptance are not established. Timings are provisional. Keep signed owner build 3004 unchanged until private soundtrack and signing gates are satisfied. Next ENGAGE-01E.6: consolidated source and acceptance review; ENGAGE-01F results/rematch can proceed independently of physical gates.
+
+## ENGAGE-01E.6 / ENGAGE-01F.1 handoff
+
+Consolidated pacing source baseline remains 32a323b (rules #581 and Android #1172 passed). All twelve physical acceptance scenarios remain open; no physical sign-off implied. ENGAGE-01E source work is closed provisionally, subject to physical findings.
+
+Results audit: CrossroadsResultsContent already supplies a finish seal, optional artwork, round/time/player counts, last encounter, honest traveler statuses, and a scrollable receipt with fixed rematch/return controls. The results caller still supplied historical encounter text. Commit 1a53eb196b8de3355e8ba014605ad6e376d594e0 passes a presentation-only snapshot copy with replay-derived encounter notes, retaining authoritative snapshots and save validation unchanged. New source requires CI. Next: inspect result headline by mode, actual finish receipt and rematch configuration preservation; do not manufacture rankings or change gameplay rules.
