@@ -605,7 +605,7 @@ private fun CrossroadsApp(
             (lanRole != LanRole.HOST || lanConnected) &&
             TurnFlowGate.mayAdvanceAi(state, turnReady, readingOrMenuOpen, appInForeground)
         ) {
-            delay(speed.aiBreathMillis)
+            delay(PresentationPacing.aiDecisionDelay(game.phase, speed))
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
                 lanRole == LanRole.GUEST || (lanRole == LanRole.HOST && !lanConnected)
             ) {
