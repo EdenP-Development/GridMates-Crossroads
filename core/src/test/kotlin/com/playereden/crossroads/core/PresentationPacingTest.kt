@@ -74,6 +74,17 @@ class PresentationPacingTest {
         }
     }
 
+    @Test fun botTurnOpeningAndWithinTurnDecisionsHaveDistinctPacing() {
+        for (speed in PresentationSpeed.values()) {
+            assertEquals(speed.aiBreathMillis, PresentationPacing.aiDecisionDelay(Phase.ROLL, speed))
+            for (phase in listOf(Phase.ROUTE, Phase.ENCOUNTER, Phase.TARGET)) {
+                val pause = PresentationPacing.aiDecisionDelay(phase, speed)
+                assertEquals(if (speed == PresentationSpeed.COZY) 250L else 50L, pause)
+                assertTrue(pause > 0L && pause < speed.aiBreathMillis)
+            }
+        }
+    }
+
     @Test fun briskModeIsFasterButCannotChangeRoutesOrEvents() {
         val before = state(listOf("S", "A"))
         val note = EncounterNote(1, "You", "Shortcut", "Moved ahead 2 spaces", "benefit")
