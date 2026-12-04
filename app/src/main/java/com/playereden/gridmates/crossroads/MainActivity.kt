@@ -1680,8 +1680,7 @@ private fun CrossroadsApp(
                                         pair.forEach { target ->
                                             TabletopActionTile(
                                                 title = displaySeatName(target),
-                                                detail = if (state.players[target].shield)
-                                                    "Shielded" else "Choose rival",
+                                                detail = game.targetConsequence(target) ?: "Choose rival",
                                                 onClick = {
                                                     localAction(LanAction(
                                                         LanActionType.TARGET, target = target
