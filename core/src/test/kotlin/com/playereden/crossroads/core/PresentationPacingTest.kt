@@ -74,6 +74,14 @@ class PresentationPacingTest {
         }
     }
 
+    @Test fun encounterRevealRetainsReadingWindowAfterLongMovement() {
+        assertEquals(2100L, PresentationPacing.encounterRevealMillis(PresentationSpeed.COZY, 0L))
+        assertEquals(1250L, PresentationPacing.encounterRevealMillis(PresentationSpeed.BRISK, 0L))
+        assertEquals(4500L, PresentationPacing.encounterRevealMillis(PresentationSpeed.COZY, 3500L))
+        assertEquals(1650L, PresentationPacing.encounterRevealMillis(PresentationSpeed.BRISK, 1000L))
+        assertEquals(2100L, PresentationPacing.encounterRevealMillis(PresentationSpeed.COZY, -1L))
+    }
+
     @Test fun botTurnOpeningAndWithinTurnDecisionsHaveDistinctPacing() {
         for (speed in PresentationSpeed.values()) {
             assertEquals(speed.aiBreathMillis, PresentationPacing.aiDecisionDelay(Phase.ROLL, speed))
