@@ -330,6 +330,34 @@ class GameSession(
         if (phase == Phase.ROUTE) board.node(players[currentIndex].position).next.map(board::node)
         else emptyList()
 
+    /** Original-rules forecast of the first deterministic stopping point.
+     * Never draws an encounter, changes state, or chooses a subsequent fork.
+     * A prior encounter may have consumed the turn's only event allowance.
+     */
+    fun originalRouteForecast(id: String): String? {
+        if (playtestRules || phase != Phase.ROUTE || remainingSteps <= 0 ||
+            id !in board.node(players[currentIndex].position).next) return null
+        var destination = board.node(id)
+        var left = remainingSteps - 1
+        while (left > 0 && destination.id != board.finish && destination.next.size == 1) {
+            destination = board.node(destination.next.single())
+            left--
+        }
+        if (destination.id == board.finish || (left > 0 && destination.next.isEmpty()))
+            return "Reach Finish this move"
+        if (left > 0 && destination.next.size > 1) return "Another crossroads this move"
+        if (destination.kind != "event" || eventTriggeredThisTurn ||
+            catalogue.events.none { destination.region in it.regions &&
+                destination.eventPool in it.pools && it.weight > 0 })
+            return "Quiet landing this move"
+        return when (destination.eventPool) {
+            "hazard" -> "Hazard landing this move"
+            "shelter" -> "Shelter landing this move"
+            "mischief" -> "Mischief landing this move"
+            else -> "Encounter landing this move"
+        }
+    }
+
     fun chooseRoute(id: String) {
         require(phase == Phase.ROUTE) { "Not at a crossroads" }
         require(id in board.node(players[currentIndex].position).next) { "Invalid route" }
