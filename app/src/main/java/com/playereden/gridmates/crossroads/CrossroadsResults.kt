@@ -47,6 +47,15 @@ internal object CrossroadsFinishCopy {
 
     fun isLocalWinner(winnerName: String): Boolean = winnerName == "You"
 
+    fun perspectiveHeadline(winnerName: String, localWon: Boolean?): String =
+        if (localWon == true) "You won the race!" else "$winnerName wins!"
+
+    fun perspectiveMessage(localWon: Boolean?): String = when (localWon) {
+        true -> "A trail well traveled. Ready for another adventure?"
+        false -> "Every trail is a new chance. Ready for another race?"
+        null -> "The race is complete. Ready for another adventure?"
+    }
+
     /** This copy describes the actual finish decision, not a generic rule. */
     fun fairFinishExplanation(receipt: FairFinishReceipt, displayName: (String) -> String = { it }): String {
         if (receipt.finishers == 1) {
@@ -136,10 +145,12 @@ internal fun CrossroadsResultsContent(
     modifier: Modifier = Modifier,
     finishReceipt: FairFinishReceipt? = null,
     displayName: (String) -> String = { it },
-    displayNarrative: (String) -> String = { it }
+    displayNarrative: (String) -> String = { it },
+    localSeatIndex: Int? = null
 ) {
     val winnerIndex = state.winnerIndex
     val winnerName = winnerIndex?.let { state.players.getOrNull(it)?.name } ?: "A player"
+    val localWon = localSeatIndex?.let { winnerIndex == it }
     val roundCount = (state.turn - 1) / state.players.size + 1
     val equalRound = courseId.endsWith(DecisionLab.V5_SUFFIX)
     val winnerFinishNode = winnerIndex?.let { state.players.getOrNull(it)?.position }
@@ -176,7 +187,7 @@ internal fun CrossroadsResultsContent(
             )
         }
         TabletopPanel(
-            color = if (CrossroadsFinishCopy.isLocalWinner(winnerName))
+            color = if (localWon == true)
                 Color(0xFFE4EAD5) else Color(0xFFF0E5CF),
             corner = 15.dp,
             elevation = 2.dp,
@@ -195,11 +206,13 @@ internal fun CrossroadsResultsContent(
                 Column(modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        CrossroadsFinishCopy.headline(displayName(winnerName)),
+                        CrossroadsFinishCopy.perspectiveHeadline(displayName(winnerName), localWon),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = Evergreen
                     )
+                    Text(CrossroadsFinishCopy.perspectiveMessage(localWon),
+                        style = MaterialTheme.typography.bodySmall, color = Earth)
                     Text(CrossroadsCourse.resultLine(courseId),
                         style = MaterialTheme.typography.bodySmall, color = Earth)
                 }
