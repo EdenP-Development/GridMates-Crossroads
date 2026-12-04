@@ -136,9 +136,29 @@ class GameSession(
     private var pendingEncounterRoute = ""
     private fun spacesText(count: Int): String = "$count ${if (count == 1) "space" else "spaces"}"
     private val encounterLog = mutableListOf<EncounterNote>()
-    private fun recordEncounter(title: String, outcome: String, kind: String) {
-        encounterLog.add(EncounterNote(turn, players[currentIndex].name, title, outcome, kind))
-        if (encounterLog.size > 16) encounterLog.removeAt(0)
+    // Presentation corrections are reconstructed by action replay, never serialized.
+    // Preserve the exact historical snapshot text for existing checkpoint validation.
+    private val presentedEncounterLog = mutableListOf<EncounterNote>()
+    private fun recordEncounter(title: String, outcome: String, kind: String,
+                                presentedOutcome: String = outcome) {
+        val note = EncounterNote(turn, players[currentIndex].name, title, outcome, kind)
+        encounterLog.add(note)
+        presentedEncounterLog.add(note.copy(outcome = presentedOutcome))
+        if (encounterLog.size > 16) {
+            encounterLog.removeAt(0)
+            presentedEncounterLog.removeAt(0)
+        }
+    }
+
+    fun presentedEncounter(note: EncounterNote): EncounterNote {
+        val index = encounterLog.indexOf(note)
+        return if (index >= 0) presentedEncounterLog[index] else note
+    }
+
+    fun presentedNarrative(state: Snapshot): String {
+        val note = state.encounters.lastOrNull()
+        return if (note != null && note.outcome == state.lastMessage)
+            presentedEncounter(note).outcome else state.lastMessage
     }
 
     init {
@@ -477,14 +497,23 @@ class GameSession(
         require(phase == Phase.TARGET) { "No mischief target pending" }
         require(index in availableTargets()) { "Invalid target" }
         val target = players[index]
+        val actor = players[currentIndex].name
+        val presentedOutcome: String
         if (target.shield) {
             target.shield = false
             lastMessage = "${target.name}'s shield blocked a prank."
+            presentedOutcome = lastMessage
         } else {
+            val before = target.traversed.size
             moveBack(target, pendingPrank)
-            lastMessage = "${players[currentIndex].name} pranked ${target.name}: back $pendingPrank!"
+            val actual = before - target.traversed.size
+            // Historical message remains part of the verified replay contract.
+            lastMessage = "$actor pranked ${target.name}: back $pendingPrank!"
+            presentedOutcome = if (actual == 0)
+                "$actor pranked ${target.name}, already at Start."
+            else "$actor pranked ${target.name}: back ${spacesText(actual)}!"
         }
-        recordEncounter(pendingPrankName.ifBlank { "Woodland Mischief" }, lastMessage, "mischief")
+        recordEncounter(pendingPrankName.ifBlank { "Woodland Mischief" }, lastMessage, "mischief", presentedOutcome)
         pendingPrank = 0
         pendingPrankName = ""
         finishTurn()
