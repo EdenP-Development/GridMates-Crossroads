@@ -34,9 +34,28 @@ def audit(board, catalogue):
                     break
                 node = n["next"][0]
                 steps += 1
+            immediate = []
+            for remainder in range(1, 7):
+                destination, left = choice["to"], remainder - 1
+                while left > 0 and destination != board["finish"] and len(nodes[destination].get("next", [])) == 1:
+                    destination = nodes[destination]["next"][0]
+                    left -= 1
+                landing = nodes[destination]
+                event = None
+                if destination == board["finish"]:
+                    outcome = "finish"
+                elif left > 0:
+                    outcome = "next_choice"
+                elif landing["kind"] == "event":
+                    outcome = "conditional_encounter"
+                    event = next((e for e in landings if e["step"] == remainder), None)
+                else:
+                    outcome = "quiet"
+                immediate.append(dict(remainder=remainder, destination=destination,
+                    outcome=outcome, encounter=event))
             yield dict(board=board["id"], fork=fork["id"], route=choice["label"], risk=choice["risk"],
                 minimum_finish_distance=1+distance(choice["to"]), next_boundary=node,
-                boundary_distance=steps, landing_events=landings)
+                boundary_distance=steps, landing_events=landings, immediate_outcomes=immediate)
 
 def main():
     catalogue=json.loads((ROOT/"data/events/woven_events_v02.json").read_text(encoding="utf-8"))
