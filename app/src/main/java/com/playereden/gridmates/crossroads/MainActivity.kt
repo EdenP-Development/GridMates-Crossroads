@@ -2382,7 +2382,12 @@ private fun BoardCanvas(
         liveWorld = immersiveWorld,
         baseDiameterPx = 22f * gamePieceScale
     )
-    val focusPx = worldFrame.position(followedFocus.x, followedFocus.y)
+    // The pawn is already animated along its exact path. A second spring
+    // during travel adds avoidable camera lag, especially in Brisk mode.
+    // Keep the spring for stationary framing and subsequent fork previews.
+    val visibleFollowFocus = if (animateTokens && isTurnTransitioning &&
+        cameraMode == BoardCameraMode.FOLLOW) active else followedFocus
+    val focusPx = worldFrame.position(visibleFollowFocus.x, visibleFollowFocus.y)
     val desiredTranslation = when (cameraMode) {
         BoardCameraMode.FOLLOW -> Offset(
             CameraGeometry.centerTranslation(viewportWidth / 2f, focusPx.x, cameraZoom),
