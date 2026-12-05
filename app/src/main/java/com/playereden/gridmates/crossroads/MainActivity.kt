@@ -1520,7 +1520,11 @@ private fun CrossroadsApp(
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                     val die = state.die
-                    if (die != null && state.phase != Phase.FINISHED) {
+                    // A completed roll can retain its face in the snapshot, but
+                    // zero remaining steps is not an instruction to the next player.
+                    // The settled die overlay and journal preserve the roll feedback.
+                    if (die != null && state.phase != Phase.FINISHED &&
+                        state.remainingSteps > 0) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp)
