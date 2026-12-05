@@ -2910,7 +2910,11 @@ private fun BoardCanvas(
             }
             // Use animated on-screen coordinates to spread clustered tokens.
             // Snapshot positions can already be several spaces ahead mid-animation.
-            state.players.forEachIndexed { i, _ ->
+            // Draw the active/moving traveler last so overlapping neighbors cannot
+            // obscure its seat number. Cluster offsets still use original seat order.
+            val pawnDrawOrder = state.players.indices.filter { it != highlightedSeat } +
+                state.players.indices.filter { it == highlightedSeat }
+            pawnDrawOrder.forEach { i ->
                 val group = displayed.indices.filter { index ->
                     (displayed[index] - displayed[i]).getDistance() < 0.012f
                 }
