@@ -136,9 +136,34 @@ class GameSession(
     private var pendingEncounterRoute = ""
     private fun spacesText(count: Int): String = "$count ${if (count == 1) "space" else "spaces"}"
     private val encounterLog = mutableListOf<EncounterNote>()
-    private fun recordEncounter(title: String, outcome: String, kind: String) {
-        encounterLog.add(EncounterNote(turn, players[currentIndex].name, title, outcome, kind))
-        if (encounterLog.size > 16) encounterLog.removeAt(0)
+    // Presentation corrections are reconstructed by action replay, never serialized.
+    // Preserve the exact historical snapshot text for existing checkpoint validation.
+    private val presentedEncounterLog = mutableListOf<EncounterNote>()
+    private var narrativeCorrection: Triple<Int, String, String>? = null
+    private fun recordEncounter(title: String, outcome: String, kind: String,
+                                presentedOutcome: String = outcome, presentedMessage: String? = null) {
+        narrativeCorrection = presentedMessage?.let { Triple(turn, lastMessage, it) }
+        val note = EncounterNote(turn, players[currentIndex].name, title, outcome, kind)
+        encounterLog.add(note)
+        presentedEncounterLog.add(note.copy(outcome = presentedOutcome))
+        if (encounterLog.size > 16) {
+            encounterLog.removeAt(0)
+            presentedEncounterLog.removeAt(0)
+        }
+    }
+
+    fun presentedEncounter(note: EncounterNote): EncounterNote {
+        val index = encounterLog.indexOf(note)
+        return if (index >= 0) presentedEncounterLog[index] else note
+    }
+
+    fun presentedNarrative(state: Snapshot): String {
+        val note = state.encounters.lastOrNull()
+        val correction = narrativeCorrection
+        if (note != null && correction != null && note.turn == correction.first &&
+            state.lastMessage == correction.second) return correction.third
+        return if (note != null && note.outcome == state.lastMessage)
+            presentedEncounter(note).outcome else state.lastMessage
     }
 
     init {
@@ -274,10 +299,16 @@ class GameSession(
         encounterLog.toList()
     )
 
+    // Ephemeral presentation receipt, deliberately excluded from checkpoints.
+    // A completed turn clears die, so UI must not infer the rolled face from the next snapshot.
+    var lastPresentedRoll: Int? = null
+        private set
+
     fun roll() {
         require(!playtestRules) { "Decision Lab requires a travel choice" }
         require(phase == Phase.ROLL) { "Not waiting for a roll" }
         die = random.nextInt(1, 7)
+        lastPresentedRoll = die
         remainingSteps = requireNotNull(die)
         lastEventId = null
         lastMessage = "${players[currentIndex].name} rolled $die."
@@ -301,10 +332,12 @@ class GameSession(
         pushedThisTurn = !steady
         if (steady) {
             die = 4
+            lastPresentedRoll = die
             remainingSteps = 4
             lastMessage = "${players[currentIndex].name} chose Steady: 4 steps and firm footing."
         } else {
             die = random.nextInt(1, 7)
+            lastPresentedRoll = die
             remainingSteps = if (requireNotNull(die) <= 2) 1 else requireNotNull(die) + 2
             lastMessage = if (requireNotNull(die) <= 2)
                 "${players[currentIndex].name} pushed too hard and stumbled: 1 step."
@@ -321,6 +354,34 @@ class GameSession(
     fun availableRoutes(): List<BoardNode> =
         if (phase == Phase.ROUTE) board.node(players[currentIndex].position).next.map(board::node)
         else emptyList()
+
+    /** Original-rules forecast of the first deterministic stopping point.
+     * Never draws an encounter, changes state, or chooses a subsequent fork.
+     * A prior encounter may have consumed the turn's only event allowance.
+     */
+    fun originalRouteForecast(id: String): String? {
+        if (playtestRules || phase != Phase.ROUTE || remainingSteps <= 0 ||
+            id !in board.node(players[currentIndex].position).next) return null
+        var destination = board.node(id)
+        var left = remainingSteps - 1
+        while (left > 0 && destination.id != board.finish && destination.next.size == 1) {
+            destination = board.node(destination.next.single())
+            left--
+        }
+        if (destination.id == board.finish || (left > 0 && destination.next.isEmpty()))
+            return "Reach Finish this move"
+        if (left > 0 && destination.next.size > 1) return "Another crossroads this move"
+        if (destination.kind != "event" || eventTriggeredThisTurn ||
+            catalogue.events.none { destination.region in it.regions &&
+                destination.eventPool in it.pools && it.weight > 0 })
+            return "Quiet landing this move"
+        return when (destination.eventPool) {
+            "hazard" -> "Hazard landing this move"
+            "shelter" -> "Shelter landing this move"
+            "mischief" -> "Mischief landing this move"
+            else -> "Encounter landing this move"
+        }
+    }
 
     fun chooseRoute(id: String) {
         require(phase == Phase.ROUTE) { "Not at a crossroads" }
@@ -409,9 +470,11 @@ class GameSession(
                             recordEncounter(title, "Steady blocked the setback", "benefit")
                             progress()
                         } else {
-                            moveBack(players[currentIndex], event.effect.spaces)
+                            val actual = moveBack(players[currentIndex], event.effect.spaces)
                             lastMessage = "${players[currentIndex].name} risked $route: $title! Back ${event.effect.spaces}."
-                            recordEncounter(title, "Risk failed: back ${event.effect.spaces}", "setback")
+                            val consequence = setbackPresentation(actual)
+                            recordEncounter(title, "Risk failed: back ${event.effect.spaces}", "setback",
+                                consequence, "${players[currentIndex].name} risked $route: $title! $consequence.")
                             finishTurn()
                         }
                     }
@@ -428,18 +491,36 @@ class GameSession(
         if (phase == Phase.TARGET) players.indices.filter { it != currentIndex && players[it].position != board.finish }
         else emptyList()
 
+    /** Read-only consequence of selecting a currently legal mischief target. */
+    fun targetConsequence(index: Int): String? {
+        if (index !in availableTargets()) return null
+        val target = players[index]
+        if (target.shield) return "Remove shield"
+        val setback = pendingPrank.coerceAtMost((target.traversed.size - 1).coerceAtLeast(0))
+        return if (setback == 0) "Already at Start" else "Back ${spacesText(setback)}"
+    }
+
     fun chooseTarget(index: Int) {
         require(phase == Phase.TARGET) { "No mischief target pending" }
         require(index in availableTargets()) { "Invalid target" }
         val target = players[index]
+        val actor = players[currentIndex].name
+        val presentedOutcome: String
         if (target.shield) {
             target.shield = false
             lastMessage = "${target.name}'s shield blocked a prank."
+            presentedOutcome = lastMessage
         } else {
+            val before = target.traversed.size
             moveBack(target, pendingPrank)
-            lastMessage = "${players[currentIndex].name} pranked ${target.name}: back $pendingPrank!"
+            val actual = before - target.traversed.size
+            // Historical message remains part of the verified replay contract.
+            lastMessage = "$actor pranked ${target.name}: back $pendingPrank!"
+            presentedOutcome = if (actual == 0)
+                "$actor pranked ${target.name}, already at Start."
+            else "$actor pranked ${target.name}: back ${spacesText(actual)}!"
         }
-        recordEncounter(pendingPrankName.ifBlank { "Woodland Mischief" }, lastMessage, "mischief")
+        recordEncounter(pendingPrankName.ifBlank { "Woodland Mischief" }, lastMessage, "mischief", presentedOutcome)
         pendingPrank = 0
         pendingPrankName = ""
         finishTurn()
@@ -856,9 +937,11 @@ class GameSession(
                     recordEncounter(title, "Steady footing blocked the setback", "benefit")
                     progress()
                 } else {
-                    moveBack(players[currentIndex], event.effect.spaces)
+                    val actual = moveBack(players[currentIndex], event.effect.spaces)
                     lastMessage = "${players[currentIndex].name}: $title! Back ${event.effect.spaces}."
-                    recordEncounter(title, "Route setback: back ${spacesText(event.effect.spaces)}", "setback")
+                    val consequence = setbackPresentation(actual)
+                    recordEncounter(title, "Route setback: back ${spacesText(event.effect.spaces)}", "setback",
+                        consequence, "${players[currentIndex].name}: $title! $consequence.")
                     finishTurn()
                 }
             }
@@ -911,7 +994,8 @@ class GameSession(
         when (effect.type) {
             "advance" -> {
                 lastMessage = "${players[currentIndex].name}: $encounterTitle! Move +${effect.spaces}."
-                recordEncounter(encounterTitle, "Moved ahead ${spacesText(effect.spaces)}", "benefit")
+                recordEncounter(encounterTitle, "Moved ahead ${spacesText(effect.spaces)}", "benefit",
+                    "Bonus movement: +${spacesText(effect.spaces)}")
                 remainingSteps = effect.spaces
                 if (remainingSteps > 0) progress() else finishTurn()
             }
@@ -921,9 +1005,11 @@ class GameSession(
                     lastMessage = "${players[currentIndex].name} steadied against $encounterTitle."
                     recordEncounter(encounterTitle, "Steady footing blocked the setback", "benefit")
                 } else {
-                    moveBack(players[currentIndex], effect.spaces)
+                    val actual = moveBack(players[currentIndex], effect.spaces)
                     lastMessage = "${players[currentIndex].name}: $encounterTitle! Back ${effect.spaces}."
-                    recordEncounter(encounterTitle, "Moved back ${spacesText(effect.spaces)}", "setback")
+                    val consequence = setbackPresentation(actual)
+                    recordEncounter(encounterTitle, "Moved back ${spacesText(effect.spaces)}", "setback",
+                        consequence, "${players[currentIndex].name}: $encounterTitle! $consequence.")
                 }
                 finishTurn()
             }
@@ -948,11 +1034,16 @@ class GameSession(
         }
     }
 
-    private fun moveBack(player: Player, spaces: Int) {
+    private fun setbackPresentation(actual: Int): String =
+        if (actual == 0) "Already at Start" else "Moved back ${spacesText(actual)}"
+
+    private fun moveBack(player: Player, spaces: Int): Int {
+        val before = player.traversed.size
         repeat(spaces) {
             if (player.traversed.size > 1) player.traversed.removeAt(player.traversed.lastIndex)
         }
         player.position = player.traversed.last()
+        return before - player.traversed.size
     }
 
     private fun declareWinner() {

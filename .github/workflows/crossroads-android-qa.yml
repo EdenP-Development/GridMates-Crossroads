@@ -4,7 +4,7 @@ on:
   # Draft feature branches are checked by pull_request (one build per head).
   # Keep push CI only for standalone design branches and manual dispatch.
   push:
-    branches: ["design/**", "feature/identity-17-art-import"]
+    branches: ["design/**", "feature/identity-17-art-import", "feature/beta-audio-02-runtime-soundtrack"]
     paths:
       - "app/**"
       - "core/**"
@@ -117,15 +117,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle --no-daemon :app:assembleRelease "-PcrossroadsQaVersionCode=$QA_CODE" --console=plain
+          gradle --no-daemon :app:assembleRelease "-PcrossroadsQaVersionCode=$QA_CODE" -PcrossroadsSourceValidationOnly=true --console=plain
           unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$unsigned"
+          if unzip -Z1 "$unsigned" | grep -E "^assets/soundtrack/[^/]+$"; then
+            echo "ERROR: private soundtrack in public source validation" >&2
+            exit 1
+          fi
           unzip -p "$unsigned" assets/branding/startup/v1/spudacus.png | sha256sum -c <(echo "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  -")
           unzip -p "$unsigned" assets/branding/startup/v1/gridmates.png | sha256sum -c <(echo "eef6d631cac0b9523f7e0dbebac229f9a2458d36fe2e73e111d251704d9ff292  -")
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$unsigned" | tee /tmp/crossroads-release-badging.txt
           grep -F "package: name='com.playereden.gridmates.crossroads'" /tmp/crossroads-release-badging.txt
-          grep -F "application-label:'GridMates: Crossroads'" /tmp/crossroads-release-badging.txt
+          grep -F "application-label:'Crossroads'" /tmp/crossroads-release-badging.txt
           "$tools/aapt" dump permissions "$unsigned" | tee /tmp/crossroads-release-permissions.txt
           if grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE)" /tmp/crossroads-release-permissions.txt; then
             echo "ERROR: offline public APK requests network permissions." >&2

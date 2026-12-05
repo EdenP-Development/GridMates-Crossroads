@@ -49,8 +49,8 @@ require('applicationId = "com.playereden.gridmates.crossroads"' in build,
         "Public package ID changed; release migration needs explicit approval")
 require('applicationIdSuffix = ".qa"' in build,
         "QA suffix missing: risk installing over the wrong application")
-require('resValue("string", "app_name", "GridMates: Crossroads")' in build,
-        "Public app label must be GridMates: Crossroads")
+require('resValue("string", "app_name", "Crossroads")' in build,
+        "Public app label must be Crossroads")
 require('resValue("string", "app_name", "Crossroads QA")' in build,
         "QA app must remain visibly distinguishable from public")
 require('signingConfig = signingConfigs.getByName("qaPublicTestOnly")' in build,

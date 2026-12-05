@@ -66,7 +66,7 @@ internal fun homeOptionsToggleLabel(expanded: Boolean): String =
 
 /** An original miniature travel motif, not an interactive or alternate board. */
 @Composable
-private fun HomeTrailIllustration() {
+private fun HomeTrailIllustration(coverHeight: androidx.compose.ui.unit.Dp = 168.dp) {
     val commissionedArt = rememberOptionalCrossroadsArt(CrossroadsArtSlot.HOME_HERO)
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -78,11 +78,11 @@ private fun HomeTrailIllustration() {
             Image(
                 bitmap = commissionedArt,
                 contentDescription = null, // Nearby game text is the accessible label.
-                modifier = Modifier.fillMaxWidth().height(168.dp),
+                modifier = Modifier.fillMaxWidth().height(coverHeight),
                 contentScale = ContentScale.Crop
             )
         } else {
-        Canvas(Modifier.fillMaxWidth().height(168.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(coverHeight)) {
             val inset = 12f
             val w = (size.width - 2f * inset).coerceAtLeast(1f)
             val h = (size.height - 2f * inset).coerceAtLeast(1f)
@@ -202,7 +202,8 @@ internal fun CrossroadsHomeScreen(
     onImportProgress: () -> Unit,
     recoveryWarning: String? = null,
     regionalCourseId: String? = null,
-    convergenceCourseId: String? = null
+    convergenceCourseId: String? = null,
+    onAudioSettings: () -> Unit = {}
 ) {
     // The first run is a single tap: 1 human + 1 bot. No room codes or setup screens.
     var seats by remember { mutableIntStateOf(2) }
@@ -260,8 +261,16 @@ internal fun CrossroadsHomeScreen(
             style = MaterialTheme.typography.labelMedium, color = Muted)
         // The illustrated course is the game's cover, not a separate text
         // page header followed by a thumbnail.
-        Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)) {
-            HomeTrailIllustration()
+        BoxWithConstraints(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)) {
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            // Short landscape windows and narrow phones need room for setup.
+            // Keep the title legible at larger font scales.
+            val coverHeight = when {
+                fontScale >= 1.3f -> 168.dp
+                maxWidth < 340.dp -> 136.dp
+                else -> 168.dp
+            }
+            HomeTrailIllustration(coverHeight)
             Column(
                 modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
                     .background(Color(0xD9233B2B))
@@ -323,23 +332,37 @@ internal fun CrossroadsHomeScreen(
             }
         }
         HomeSectionHeading("Choose your course")
-        // Short labels keep all three race lengths on one comfortable row
-        // at the owner's real-device font size; the description names the map.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(
+        // Preserve the familiar three-card row at ordinary text sizes.
+        // Give each course a full-width target when text would crowd the row.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val courses = listOf(
                 CrossroadsCourse.QUICK_ID to "Quick",
                 CrossroadsCourse.CLASSIC_ID to "Classic",
                 CrossroadsCourse.LONG_ID to "Long"
-            ).forEach { (id, label) ->
-                HomeCourseCard(
-                    id = id, label = label,
-                    selected = selectedCourseId == id,
-                    onClick = { onCourseChange(id) },
-                    modifier = Modifier.weight(1f)
-                )
+            )
+            if (maxWidth.value / fontScale < 280f) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    courses.forEach { (id, label) ->
+                        HomeCourseCard(
+                            id = id, label = label,
+                            selected = selectedCourseId == id,
+                            onClick = { onCourseChange(id) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    courses.forEach { (id, label) ->
+                        HomeCourseCard(
+                            id = id, label = label,
+                            selected = selectedCourseId == id,
+                            onClick = { onCourseChange(id) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
         if (BuildConfig.DEBUG && (regionalCourseId != null || convergenceCourseId != null)) {
@@ -399,6 +422,10 @@ internal fun CrossroadsHomeScreen(
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
                 Text(if (showExtraOptions) "Hide options" else "More options", textAlign = TextAlign.Center)
             }
+        }
+        OutlinedButton(onClick = onAudioSettings,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text("Music Corner & sound", textAlign = TextAlign.Center)
         }
         if (BuildConfig.DEBUG) {
         Text("Nearby · Two phones on the same Wi-Fi", style = MaterialTheme.typography.bodySmall,
@@ -657,7 +684,8 @@ internal fun CrossroadsHomeScreen(
                                 showAppearancePicker = false
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -695,7 +723,7 @@ internal fun CrossroadsHomeScreen(
                     Text("SAVING YOUR PROGRESS", color = Ink,
                         fontWeight = FontWeight.SemiBold)
                     Text("Current offline matches and your local win and match counts are stored on this device. No account or cloud sync is required. Clearing app storage or uninstalling can erase this progress.")
-                    Text("Make a portable backup before switching from QA to the public app. Choose a safe location for the JSON file; it is readable text, not an encrypted backup.")
+                    Text("Make a portable backup before changing devices or reinstalling the app. Choose a safe location for the JSON file; it is readable text, not an encrypted backup.")
                     OutlinedButton(
                         onClick = { showAbout = false; onExportProgress() },
                         modifier = Modifier.fillMaxWidth()

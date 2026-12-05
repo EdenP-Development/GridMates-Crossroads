@@ -17,6 +17,10 @@ jobs:
       beta_code: ${{ steps.compile.outputs.beta_code }}
       unsigned_sha: ${{ steps.compile.outputs.unsigned_sha }}
     steps:
+      - name: Block soundtrack-bearing artifacts on public repository
+        run: |
+          echo 'Owner soundtrack builds require a private build and delivery environment.' >&2
+          exit 1
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -70,12 +74,13 @@ jobs:
           gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleRelease "-PcrossroadsQaVersionCode=$code" --console=plain
           unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$unsigned"
+          python3 tools/check_soundtrack_apk.py "$unsigned"
           unzip -p "$unsigned" assets/branding/startup/v1/spudacus.png | sha256sum -c <(echo "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  -")
           unzip -p "$unsigned" assets/branding/startup/v1/gridmates.png | sha256sum -c <(echo "eef6d631cac0b9523f7e0dbebac229f9a2458d36fe2e73e111d251704d9ff292  -")
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$unsigned" | tee /tmp/crossroads-release-badging.txt
           grep -F "package: name='com.playereden.gridmates.crossroads'" /tmp/crossroads-release-badging.txt
-          grep -F "application-label:'GridMates: Crossroads'" /tmp/crossroads-release-badging.txt
+          grep -F "application-label:'Crossroads'" /tmp/crossroads-release-badging.txt
           "$tools/aapt" dump permissions "$unsigned" | tee /tmp/crossroads-release-permissions.txt
           if grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE)" /tmp/crossroads-release-permissions.txt; then
             echo "ERROR: offline public APK requests network permissions." >&2
@@ -164,7 +169,7 @@ jobs:
           grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT_SHA256" "$private_dir/verified.txt"
           "$tools/aapt" dump badging "$apk" | tee "$private_dir/badging.txt"
           grep -F "package: name='com.playereden.gridmates.crossroads' versionCode='$BETA_CODE' versionName='0.1.0'" "$private_dir/badging.txt"
-          grep -F "application-label:'GridMates: Crossroads'" "$private_dir/badging.txt"
+          grep -F "application-label:'Crossroads'" "$private_dir/badging.txt"
           "$tools/aapt" dump permissions "$apk" > "$private_dir/permissions.txt"
           if grep -E 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE)' "$private_dir/permissions.txt"; then
             echo "Unexpected network permissions in signed beta."
