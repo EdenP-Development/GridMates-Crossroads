@@ -332,23 +332,37 @@ internal fun CrossroadsHomeScreen(
             }
         }
         HomeSectionHeading("Choose your course")
-        // Short labels keep all three race lengths on one comfortable row
-        // at the owner's real-device font size; the description names the map.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(
+        // Preserve the familiar three-card row at ordinary text sizes.
+        // Give each course a full-width target when text would crowd the row.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val courses = listOf(
                 CrossroadsCourse.QUICK_ID to "Quick",
                 CrossroadsCourse.CLASSIC_ID to "Classic",
                 CrossroadsCourse.LONG_ID to "Long"
-            ).forEach { (id, label) ->
-                HomeCourseCard(
-                    id = id, label = label,
-                    selected = selectedCourseId == id,
-                    onClick = { onCourseChange(id) },
-                    modifier = Modifier.weight(1f)
-                )
+            )
+            if (maxWidth.value / fontScale < 280f) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    courses.forEach { (id, label) ->
+                        HomeCourseCard(
+                            id = id, label = label,
+                            selected = selectedCourseId == id,
+                            onClick = { onCourseChange(id) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    courses.forEach { (id, label) ->
+                        HomeCourseCard(
+                            id = id, label = label,
+                            selected = selectedCourseId == id,
+                            onClick = { onCourseChange(id) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
         if (BuildConfig.DEBUG && (regionalCourseId != null || convergenceCourseId != null)) {
