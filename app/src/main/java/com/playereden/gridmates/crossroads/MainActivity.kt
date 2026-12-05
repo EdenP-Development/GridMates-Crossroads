@@ -2794,8 +2794,8 @@ private fun BoardCanvas(
                                 isFakeBoldText = true
                                 textAlign = android.graphics.Paint.Align.CENTER
                             }
-                            canvas.nativeCanvas.drawText("?", labelAt.x,
-                                labelAt.y + 3f, paint)
+                            val baseline = labelAt.y - (paint.ascent() + paint.descent()) / 2f
+                            canvas.nativeCanvas.drawText("?", labelAt.x, baseline, paint)
                         }
                     }
                 } else {
@@ -2845,12 +2845,16 @@ private fun BoardCanvas(
                             val label = when (node.kind) { "fork" -> "?"; "start" -> "S"; else -> "F" }
                             val paint = android.graphics.Paint().apply {
                                 isAntiAlias = true
-                                this.color = android.graphics.Color.WHITE
+                                // Dark ink on the gold/brown markers; cream on the green Start.
+                                this.color = if (node.kind == "start")
+                                    android.graphics.Color.rgb(255, 248, 225)
+                                else android.graphics.Color.rgb(37, 29, 20)
                                 textSize = radius * .85f
                                 textAlign = android.graphics.Paint.Align.CENTER
                                 isFakeBoldText = true
                             }
-                            canvas.nativeCanvas.drawText(label, center.x, center.y + 4f, paint)
+                            val baseline = center.y - (paint.ascent() + paint.descent()) / 2f
+                            canvas.nativeCanvas.drawText(label, center.x, baseline, paint)
                         }
                     }
                 }
