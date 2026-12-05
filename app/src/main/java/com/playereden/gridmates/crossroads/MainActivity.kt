@@ -1745,9 +1745,13 @@ private fun CrossroadsApp(
                         .windowInsetsPadding(WindowInsets.safeDrawing),
                     contentAlignment = Alignment.BottomCenter
                 ) {
+                    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+                    val compactRouteSheet = maxHeight < 480.dp || fontScale >= 1.3f
+                    val sheetFraction = if (compactRouteSheet) 0.94f else 0.76f
                     Surface(
                         modifier = Modifier.fillMaxWidth()
-                            .heightIn(max = (maxHeight * 0.76f).coerceAtLeast(200.dp)),
+                            .heightIn(max = (maxHeight * sheetFraction).coerceAtLeast(200.dp)
+                                .coerceAtMost(maxHeight)),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(
                             topStart = 24.dp, topEnd = 24.dp
                         ),
@@ -1758,8 +1762,9 @@ private fun CrossroadsApp(
                         shadowElevation = 12.dp
                     ) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 17.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.padding(horizontal = 17.dp,
+                                vertical = if (compactRouteSheet) 10.dp else 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (compactRouteSheet) 6.dp else 12.dp)
                         ) {
                             Text(
                                 junction?.title ?: "Choose your path",
