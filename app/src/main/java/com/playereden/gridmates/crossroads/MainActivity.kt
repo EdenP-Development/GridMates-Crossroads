@@ -1455,7 +1455,12 @@ private fun CrossroadsApp(
                             (if (!turnReady) cameraTrackIndex else state.playerIndex)
                                 .coerceIn(state.players.indices)
                         ],
-                        botTurn = state.players[state.playerIndex].isBot,
+                        // Match the badge to the traveler shown in the title and seat color,
+                        // not the next actor while the previous move is still animating.
+                        botTurn = state.players[
+                            (if (!turnReady) cameraTrackIndex else state.playerIndex)
+                                .coerceIn(state.players.indices)
+                        ].isBot,
                         detailsExpanded = showTurnDetails,
                         onToggleDetails = if (state.phase != Phase.FINISHED && (myAction || showTurnDetails))
                             ({ showTurnDetails = !showTurnDetails }) else null,
