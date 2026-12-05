@@ -853,6 +853,8 @@ private fun CrossroadsApp(
 
     fun localAction(action: LanAction) {
         val current = session ?: return
+        // Reject stale callbacks before recomposition disables their controls.
+        if (!turnReady || rollingDie || current.players[current.currentIndex].isBot) return
         if (lanRole == LanRole.GUEST) {
             if (!lanConnected || lanPendingAction || current.currentIndex != 1) return
             runCatching {
@@ -1609,8 +1611,10 @@ private fun CrossroadsApp(
                                             title = "STEADY",
                                             detail = "4 spaces",
                                             onClick = {
-                                                queuedLabRoll = LabRoll.STEADY
-                                                rollingDie = true
+                                                if (turnReady && !rollingDie && game.phase == Phase.ROLL) {
+                                                    queuedLabRoll = LabRoll.STEADY
+                                                    rollingDie = true
+                                                }
                                             },
                                             enabled = turnReady && !rollingDie,
                                             modifier = Modifier.weight(1f)
@@ -1620,8 +1624,10 @@ private fun CrossroadsApp(
                                             detail = "1 or 5–8 spaces",
                                             warm = true,
                                             onClick = {
-                                                queuedLabRoll = LabRoll.PUSH
-                                                rollingDie = true
+                                                if (turnReady && !rollingDie && game.phase == Phase.ROLL) {
+                                                    queuedLabRoll = LabRoll.PUSH
+                                                    rollingDie = true
+                                                }
                                             },
                                             enabled = turnReady && !rollingDie,
                                             modifier = Modifier.weight(1f)
@@ -1631,12 +1637,17 @@ private fun CrossroadsApp(
                                     TabletopPrimaryActionButton(
                                         text = if (rollingDie) "ROLLING…" else "ROLL THE DIE",
                                         onClick = {
-                                            if (touchFeedback) {
-                                                haptics.performHapticFeedback(
-                                                    HapticFeedbackType.TextHandleMove
-                                                )
+                                            if (turnReady && !rollingDie && game.phase == Phase.ROLL &&
+                                                !game.players[game.currentIndex].isBot &&
+                                                (lanRole == LanRole.OFFLINE ||
+                                                    (lanConnected && !lanPendingAction))) {
+                                                rollingDie = true
+                                                if (touchFeedback) {
+                                                    haptics.performHapticFeedback(
+                                                        HapticFeedbackType.TextHandleMove
+                                                    )
+                                                }
                                             }
-                                            rollingDie = true
                                         },
                                         enabled = !rollingDie && turnReady &&
                                             (lanRole == LanRole.OFFLINE ||
