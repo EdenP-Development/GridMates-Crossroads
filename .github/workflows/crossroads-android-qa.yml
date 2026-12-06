@@ -14,6 +14,9 @@ on:
       - "gradle.properties"
       - "scripts/check_release_surface.py"
       - "tools/check_crossroads_art_pack.py"
+      - "tools/prepare_tabletop_soundtrack.py"
+      - "tools/check_soundtrack_apk.py"
+      - "design/audio/tabletop-transfer/**"
       - ".github/workflows/crossroads-android-qa.yml"
   pull_request:
     paths:
@@ -25,6 +28,9 @@ on:
       - "gradle.properties"
       - "scripts/check_release_surface.py"
       - "tools/check_crossroads_art_pack.py"
+      - "tools/prepare_tabletop_soundtrack.py"
+      - "tools/check_soundtrack_apk.py"
+      - "design/audio/tabletop-transfer/**"
       - ".github/workflows/crossroads-android-qa.yml"
 permissions:
   contents: read
@@ -89,10 +95,12 @@ jobs:
           fi
           [[ -n "$sdkmanager_bin" ]] || { echo "Android SDK cmdline tools unavailable"; exit 1; }
           "$sdkmanager_bin" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Reconstruct verified runtime soundtrack
+        run: python3 tools/prepare_tabletop_soundtrack.py
       - name: Build, unit test and lint
         shell: bash
         run: |
-          gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug             "-PcrossroadsQaVersionCode=$QA_CODE" --console=plain
+          gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug             "-PcrossroadsQaVersionCode=$QA_CODE" "-PcrossroadsSoundtrackZip=$PWD/build/tabletop-transfer/runtime.zip" --console=plain
       - name: Publish course decision exposure report
         uses: actions/upload-artifact@v4
         with:
@@ -117,13 +125,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle --no-daemon :app:assembleRelease "-PcrossroadsQaVersionCode=$QA_CODE" -PcrossroadsSourceValidationOnly=true --console=plain
+          gradle --no-daemon :app:assembleRelease "-PcrossroadsQaVersionCode=$QA_CODE" "-PcrossroadsSoundtrackZip=$PWD/build/tabletop-transfer/runtime.zip" --console=plain
           unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$unsigned"
-          if unzip -Z1 "$unsigned" | grep -E "^assets/soundtrack/[^/]+$"; then
-            echo "ERROR: private soundtrack in public source validation" >&2
-            exit 1
-          fi
+          python3 tools/check_soundtrack_apk.py "$unsigned"
           unzip -p "$unsigned" assets/branding/startup/v1/spudacus.png | sha256sum -c <(echo "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  -")
           unzip -p "$unsigned" assets/branding/startup/v1/gridmates.png | sha256sum -c <(echo "eef6d631cac0b9523f7e0dbebac229f9a2458d36fe2e73e111d251704d9ff292  -")
           tools="$ANDROID_HOME/build-tools/35.0.0"
@@ -147,6 +152,7 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           test -s "$APK"
+          python3 tools/check_soundtrack_apk.py "$APK"
           unzip -p "$APK" assets/branding/startup/v1/spudacus.png | sha256sum -c <(echo "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  -")
           unzip -p "$APK" assets/branding/startup/v1/gridmates.png | sha256sum -c <(echo "eef6d631cac0b9523f7e0dbebac229f9a2458d36fe2e73e111d251704d9ff292  -")
           "$TOOLS/apksigner" verify --print-certs "$APK" | tee /tmp/crossroads-certs.txt
@@ -193,6 +199,8 @@ jobs:
             "sha256":hashlib.sha256(open(name,"rb").read()).hexdigest(),
             "source_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
             "signer_cert_sha256":"75cc3c896247d71fbd51f7a3ed41f90c8218a8a5a70df8c0f6b494b5cc23d419",
+            "soundtrack_verified":True,
+            "soundtrack_archive_sha256":"e8f5c886cedb81881d23a4a8075ed33aa803ff9be77ffa2d58bc276099875fcd",
             "install_over_tested":False,
             "save_preservation_tested":False,
             "physical_device_tested":False
