@@ -365,6 +365,13 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         if (closed || !foreground || volume <= 0f) return
         val id = ids[cue] ?: return
         if (id !in ready) return
+        // After permanent focus loss or an earlier denied request, an
+        // explicit game cue is an opportunity to recover audio focus.
+        // During transient loss requested remains true, so do not re-request.
+        if (!focused && !requested) {
+            requestFocus()
+            updateMusicPlayback()
+        }
         if (!focused) return
         val now = SystemClock.elapsedRealtime()
         val minimumGap = when (cue) {
