@@ -1,3 +1,35 @@
+# CURRENT HANDOFF — December 5, 2026 — POLISH-01F.4
+
+This section supersedes all older "active" checkpoints below. Historical evidence is retained, not current instructions.
+
+## Baseline and direction
+- Repository EdenP-Development/GridMates-Crossroads; runtime branch feature/beta-audio-02-runtime-soundtrack; draft PR #126 targets release/beta-1-candidate. No merge or public publication.
+- Latest verified repository head 334660ae60ec62db6eadcfcd67ea23864c119831; runtime unchanged since 67f1629172e30f41ad1a70d5826ff3be45120f01.
+- Rules #614 run 47592970261 and Android QA #1229 run 47592970459 passed; native #74 skipped. Source-only unsigned public validation is not a soundtrack-equipped signed candidate.
+- Public Beta 1: original offline Quick/Classic/Long, Solo AI and Pass & Play, local saves/records/backup. Nearby and experimental rules/courses/styles remain QA-only.
+- Preserve existing signed owner build 3004, public package and certificate; no replacement key, save migration or speculative scope expansion.
+
+## Completed source work
+- BETA-AUDIO-02: shared six-track soundtrack import pins, playback, rotation, Music Corner and independent effects. Private asset packaging/physical acceptance open.
+- BETA-ENGAGE-01: route forecasts, target consequences, accurate encounter presentation, pacing, camera tracking, results and rematch.
+- POLISH-01A–E: adaptive home, board markers/pawn layering, action guards/route comparison, guide and accessibility, Music Corner layout, track persistence/status and bounded audio recovery. Source CI passed, not physical signoff.
+- POLISH-01F: source branding/palette/public presentation audits and README/handoff consolidation. Physical visual acceptance and unresolved overhead bridge audit not waived.
+- Acceptance references: docs/BETA_POLISH_01_HOME_ACCEPTANCE.md, docs/BETA_POLISH_01_BOARD_ACCEPTANCE.md, docs/BETA_POLISH_01_CONTROLS_ACCEPTANCE.md, docs/BETA_ENGAGE_01_PACING_ACCEPTANCE.md, docs/BETA_ENGAGE_01_RESULTS_ACCEPTANCE.md; PR #126 comments 7448381775 (guide), 7448926059 (audio), 7449191519 (public surface).
+- No separate mandatory tutorial, new economy, additional boards or cosmetic collection before Beta 1.
+
+## Next action: POLISH-01G / release readiness
+1. Verify exact candidate ancestry, integrated CI and artifact identity. Avoid repeated doc-only builds; use PR comments when CI is active.
+2. Recover existing private shared Tabletop Strategy v0.1 archive via approved hub storage/custody processes. Expected SHA256 e8f5c886cedb81881d23a4a8075ed33aa803ff9be77ffa2d58bc276099875fcd. Verify six stored member hashes using tools/check_soundtrack_apk.py; Gradle crossroadsSoundtrackZip. Never publish archive/private URLs/secrets. Source-validation-only flag must not be used for distribution.
+3. Reconcile trusted private signing path on reviewed source, preserve public certificate e13d5b336c01a7ca4f29e83072ac304adc3a4233cf484b43268a88aec3f28914 and versionCode greater than existing owner 3004 (check actual highest distributed version before selection). QA certificate/package cannot substitute. No automatic secret-bearing PR build.
+4. Consolidate one signed owner candidate and practical physical acceptance session: install-over/save continuity, complete races, UI/board/bridge/map, guide/TalkBack, music and effects, interruptions, actual artwork, results/rematch. Preserve earlier builds and receipts.
+5. Review actual public APK, permissions, provenance, storefront and support/privacy requirements; publication only after acceptance and owner authorization.
+
+Regular chat primary; use existing hub processes, GitHub and Work for substantial work where needed. Codex last resort with owner approval. Minimize owner manual steps; do not claim unavailable private artifacts or physical tests have been recovered/executed.
+
+---
+
+# Historical checkpoints (not current)
+
 # Active release checkpoint — BETA-ITCH-06A successful isolated signing rehearsal
 
 Verified release head bf5bc04f956bc0bc2236943bf4797ed22aa28dcb, QA checkout 1a9e4863ad9e9974d1f697d8e10fe2bb455193a2. Rehearsal #5 run 46123094362 build job 140911634383 and sign job 140912779892 both passed. Logs show lintRelease and compilation successful, public package com.playereden.gridmates.crossroads version 3005/0.1.0, only app-specific dynamic receiver permission, transferred unsigned APK SHA256 check passed twice, disposable APK v2/v3 verified and alignment check passed. Disposable certificate 311d574136e9b46f494f1b9acc78c59475849e9cb07a0135803ca68c785deb56 is NOT public identity; no signed rehearsal artifact. QA #1099 run 46123094277 job 140911650160 passed debug unit/lint/build and unsigned public checks; QA2099 package .qa, expected QA certificate 75cc3c896247d71fbd51f7a3ed41f90c8218a8a5a70df8c0f6b494b5cc23d419, all four network permissions, 16 UI assets. QA archive 15254412822, 20337786 bytes, ZIP digest ec53eeb482f6b47520e34f9f0c8582f7fe1fc0cbc43967c1ac2cdc75999ebce3, expiry Dec 12 07:57 UTC; not independently downloaded. Not a public beta. Prior owner QA2072 remains test evidence. Runtime split verified automated only, not physical.
