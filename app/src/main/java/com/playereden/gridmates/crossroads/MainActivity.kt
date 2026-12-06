@@ -27,6 +27,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,6 +44,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
@@ -355,59 +358,120 @@ private fun CrossroadsApp(
         var showTracks by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showAudioSettings = false },
-            title = { Text("Audio & feedback") },
+            title = { Text("Music Corner", color = Forest, fontWeight = FontWeight.Bold) },
             text = {
                 Column(
                     modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Music Corner", style = MaterialTheme.typography.titleMedium)
-                    Text(musicState.track.title, style = MaterialTheme.typography.bodyLarge)
-                    Text("Tabletop Strategy · " + musicState.status,
-                        style = MaterialTheme.typography.bodySmall)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(onClick = { audio.previousTrack() }) { Text("Previous") }
-                        TextButton(onClick = { audio.setMusicPaused(!musicState.userPaused) },
-                            enabled = musicState.status != "Unavailable") {
-                            Text(if (musicState.userPaused) "Resume" else "Pause")
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(musicState.track.title, color = Forest,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleMedium)
+                            Text("Tabletop Strategy · " + musicState.status,
+                                color = Forest, style = MaterialTheme.typography.bodySmall)
+                            // Wrap controls at narrow widths or large font sizes
+                            // rather than clipping their labels.
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val compact = maxWidth.value / LocalDensity.current.fontScale < 250f
+                                if (compact) {
+                                    Column(Modifier.fillMaxWidth()) {
+                                        Button(onClick = { audio.setMusicPaused(!musicState.userPaused) },
+                                            enabled = musicState.status != "Unavailable",
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                            Text(if (musicState.userPaused) "Resume" else "Pause")
+                                        }
+                                        Row(Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween) {
+                                            TextButton(onClick = { audio.previousTrack() },
+                                                modifier = Modifier.heightIn(min = 48.dp)) { Text("Previous") }
+                                            TextButton(onClick = { audio.nextTrack() },
+                                                modifier = Modifier.heightIn(min = 48.dp)) { Text("Next") }
+                                        }
+                                    }
+                                } else {
+                                    Row(Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween) {
+                                        TextButton(onClick = { audio.previousTrack() }) { Text("Previous") }
+                                        Button(onClick = { audio.setMusicPaused(!musicState.userPaused) },
+                                            enabled = musicState.status != "Unavailable") {
+                                            Text(if (musicState.userPaused) "Resume" else "Pause")
+                                        }
+                                        TextButton(onClick = { audio.nextTrack() }) { Text("Next") }
+                                    }
+                                }
+                            }
                         }
-                        TextButton(onClick = { audio.nextTrack() }) { Text("Next") }
                     }
                     TextButton(onClick = { showTracks = !showTracks }) {
-                        Text(if (showTracks) "Hide soundtrack" else "Choose track")
+                        Text(if (showTracks) "Hide soundtrack" else "Choose track (${TabletopSoundtrack.tracks.size})")
                     }
                     if (showTracks) {
-                        TabletopSoundtrack.tracks.forEach { track ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = track.id == musicState.track.id,
-                                    onClick = { audio.selectTrack(track.id) })
-                                TextButton(onClick = { audio.selectTrack(track.id) },
-                                    modifier = Modifier.weight(1f)) { Text(track.title) }
+                        Column(Modifier.selectableGroup()) {
+                            TabletopSoundtrack.tracks.forEach { track ->
+                                val selected = track.id == musicState.track.id
+                                Row(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .selectable(selected = selected, role = Role.RadioButton,
+                                            onClick = { if (!selected) audio.selectTrack(track.id) })
+                                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    RadioButton(selected = selected, onClick = null)
+                                    Text(track.title, modifier = Modifier.weight(1f), color = Forest)
+                                }
                             }
                         }
                     }
                     Text("Playback mode", style = MaterialTheme.typography.labelLarge)
-                    SoundtrackMode.values().forEach { mode ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = mode == musicState.mode,
-                                onClick = { audio.setRotationMode(mode) })
-                            TextButton(onClick = { audio.setRotationMode(mode) }) { Text(mode.label) }
+                    Column(Modifier.selectableGroup()) {
+                        SoundtrackMode.values().forEach { mode ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .selectable(selected = mode == musicState.mode,
+                                        role = Role.RadioButton,
+                                        onClick = { audio.setRotationMode(mode) })
+                                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                RadioButton(selected = mode == musicState.mode, onClick = null)
+                                Text(mode.label, color = Forest)
+                            }
                         }
                     }
                     HorizontalDivider()
                     Text("Music · ${(musicVolume * 100).toInt()}%")
-                    Slider(value = musicVolume, onValueChange = { value ->
+                    Slider(value = musicVolume,
+                        modifier = Modifier.semantics { contentDescription = "Music volume" },
+                        onValueChange = { value ->
                         musicVolume = value
                         prefs.edit().putFloat("audio_music_v1", value).apply()
                     })
                     Text("Sound effects · ${(sfxVolume * 100).toInt()}%")
-                    Slider(value = sfxVolume, onValueChange = { value ->
+                    Slider(value = sfxVolume,
+                        modifier = Modifier.semantics { contentDescription = "Sound effects volume" },
+                        onValueChange = { value ->
                         sfxVolume = value
                         prefs.edit().putFloat("audio_sfx_v1", value).apply()
                     }, onValueChangeFinished = { audio.play(TabletopCue.CLICK) })
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Touch feedback", Modifier.weight(1f))
-                        Switch(checked = touchFeedback, onCheckedChange = {
+                        Switch(checked = touchFeedback,
+                            modifier = Modifier.semantics { contentDescription = "Touch feedback" },
+                            onCheckedChange = {
                             touchFeedback = it
                             prefs.edit().putBoolean("feel_touch_feedback_v1", it).apply()
                         })
