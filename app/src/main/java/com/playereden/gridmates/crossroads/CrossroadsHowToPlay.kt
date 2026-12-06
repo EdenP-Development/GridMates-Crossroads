@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -35,7 +37,8 @@ private fun GuideStep(number: String, title: String, description: String) {
         }
         Column(Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall,
+            Text(title, modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold, color = HelpForest)
             Text(description, style = MaterialTheme.typography.bodyMedium, color = HelpBark)
         }
@@ -70,6 +73,7 @@ internal fun CrossroadsHowToPlayDialog(onDismiss: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text("How to Play",
+                        modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold, color = HelpForest)
                     Column(
@@ -102,6 +106,7 @@ internal fun CrossroadsHowToPlayDialog(onDismiss: () -> Unit) {
                         )
                         HorizontalDivider(color = HelpBark.copy(alpha = 0.22f))
                         Text("Explore the board",
+                            modifier = Modifier.semantics { heading() },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold, color = HelpForest)
                         Text(
@@ -117,6 +122,7 @@ internal fun CrossroadsHowToPlayDialog(onDismiss: () -> Unit) {
                         if (BuildConfig.DEBUG) {
                             HorizontalDivider(color = HelpBark.copy(alpha = 0.22f))
                             Text("Experimental Solo options (QA)",
+                                modifier = Modifier.semantics { heading() },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold, color = HelpForest)
                             Text("In Lab v5, later racers can finish the round after the first arrival. " +
