@@ -198,6 +198,8 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
             playing -> "Playing"
             userPaused -> "Paused"
             musicVolume <= 0f -> "Muted"
+            !foreground -> "Suspended"
+            !focused -> "Audio interrupted"
             else -> "Paused"
         }
         observableMusic.value = MusicState(currentTrack, status, userPaused, mode)
