@@ -1488,7 +1488,13 @@ private fun CrossroadsApp(
                         state.encounters.isEmpty()
                     val actionNote = if (game.finalRoundPending)
                             "Final round · ${game.leadingFinisherName?.let { displayRecordedName(it) } ?: "A racer"} is at Finish. Remaining racers get one last turn."
-                        else if (initialInstructions) "Ready for your first move"
+                        else if (initialInstructions) when {
+                            state.players[state.playerIndex].isBot -> "$currentName will roll first."
+                            !localIsCurrentSeat -> "Waiting for $currentName to roll."
+                            rollingDie -> "Rolling the die…"
+                            game.playtestRules && lanRole == LanRole.OFFLINE -> "Choose Steady or Push to begin."
+                            else -> "Roll the die to travel that many spaces."
+                        }
                         else turnActionSummary(
                             phase = state.phase,
                             botTurn = state.players[state.playerIndex].isBot,
