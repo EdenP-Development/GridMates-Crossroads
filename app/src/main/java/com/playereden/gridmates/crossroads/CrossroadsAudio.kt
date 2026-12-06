@@ -157,6 +157,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
     private var foreground = false
     private var focused = false
     private var requested = false
+    private var lastFocusAttemptAt: Long? = null
     private var closed = false
     private var music: MediaPlayer? = null
     private var musicPrepared = false
@@ -323,6 +324,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
 
     private fun requestFocus() {
         if (!foreground || closed || requested || !needsFocus()) return
+        lastFocusAttemptAt = SystemClock.elapsedRealtime()
         focused = manager.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         requested = focused
     }
@@ -362,18 +364,20 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
     }
 
     fun play(cue: TabletopCue) {
-        if (closed || !foreground || volume <= 0f) return
-        val id = ids[cue] ?: return
-        if (id !in ready) return
-        // After permanent focus loss or an earlier denied request, an
-        // explicit game cue is an opportunity to recover audio focus.
-        // During transient loss requested remains true, so do not re-request.
-        if (!focused && !requested) {
+        if (closed || !foreground) return
+        val now = SystemClock.elapsedRealtime()
+        // Gameplay events may recover music even with SFX muted. Bound
+        // requests after denial; a retained transient focus request is
+        // still handled by Android's focus callback, not another request.
+        val lastAttempt = lastFocusAttemptAt
+        if (!focused && !requested && needsFocus() &&
+            (lastAttempt == null || now - lastAttempt >= 2_000L)) {
             requestFocus()
             updateMusicPlayback()
         }
-        if (!focused) return
-        val now = SystemClock.elapsedRealtime()
+        if (!focused || volume <= 0f) return
+        val id = ids[cue] ?: return
+        if (id !in ready) return
         val minimumGap = when (cue) {
             TabletopCue.STEP -> 65L
             TabletopCue.CLICK -> 70L
