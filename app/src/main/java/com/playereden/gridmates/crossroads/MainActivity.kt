@@ -1153,6 +1153,9 @@ private fun CrossroadsApp(
                     shadowElevation = 14.dp,
                     modifier = Modifier.semantics {
                         contentDescription = settledFace?.let { "Rolled $it" } ?: "Rolling travel die"
+                        // Only the authoritative result is a live announcement.
+                        // Decorative preview faces remain silent.
+                        if (settledFace != null) liveRegion = LiveRegionMode.Polite
                     }
                 ) {
                     Column(
@@ -2505,7 +2508,8 @@ private fun BoardCanvas(
         Box(
             modifier = Modifier.fillMaxWidth().height(height).clipToBounds()
                 .semantics {
-                    contentDescription = "$cameraDescription Pinch to zoom or drag to explore."
+                    contentDescription = "$cameraDescription Pinch to zoom or drag to explore. " +
+                        "Accessibility actions: Recenter board or Show whole board."
                     stateDescription = if (cameraMode == BoardCameraMode.FOLLOW)
                         "Following the action" else "Exploring manually"
                     customActions = listOf(
