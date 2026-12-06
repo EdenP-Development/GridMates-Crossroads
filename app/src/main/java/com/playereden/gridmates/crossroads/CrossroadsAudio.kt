@@ -278,7 +278,13 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
                 }
             }
             player.setOnCompletionListener {
-                if (!closed && music === it) loadTrack(rotation.next(currentTrack.id, mode))
+                if (!closed && music === it) {
+                    val next = rotation.next(currentTrack.id, mode)
+                    // Keep the saved selection aligned with automatic playback,
+                    // just as with explicit next/previous and track selection.
+                    musicPrefs.edit().putString("track", next.id).apply()
+                    loadTrack(next)
+                }
             }
             player.setOnErrorListener { failed, _, _ ->
                 if (music === failed) {
