@@ -111,8 +111,8 @@ class MainActivity : ComponentActivity() {
                     outline = Color(0xFF978B76), outlineVariant = Color(0xFFD8CCB3)
                 )
             ) {
-                StartupBranding(showInitially = savedInstanceState == null, lifecycle = lifecycle) {
-                    CrossroadsApp(classicBoard, quickBoard, longBoard, catalogue, regionalBoard, convergenceBoard)
+                StartupBranding(showInitially = savedInstanceState == null, lifecycle = lifecycle) { brandingFinished ->
+                    CrossroadsApp(classicBoard, quickBoard, longBoard, catalogue, regionalBoard, convergenceBoard, brandingFinished)
                 }
             }
         }
@@ -126,7 +126,8 @@ private fun CrossroadsApp(
     longBoard: BoardDefinition,
     catalogue: EventCatalogue,
     regionalBoard: BoardDefinition? = null,
-    convergenceBoard: BoardDefinition? = null
+    convergenceBoard: BoardDefinition? = null,
+    brandingFinished: Boolean
 ) {
     val knownBoards = remember(classicBoard, quickBoard, longBoard, regionalBoard, convergenceBoard) {
         val original = listOfNotNull(classicBoard, quickBoard, longBoard, regionalBoard)
@@ -335,17 +336,18 @@ private fun CrossroadsApp(
     val audio = remember(context) { CrossroadsAudio(context.applicationContext) }
     var sfxVolume by remember { mutableFloatStateOf(prefs.getFloat("audio_sfx_v1", .7f).coerceIn(0f, 1f)) }
     var showAudioSettings by remember { mutableStateOf(false) }
+    DisposableEffect(audio) { onDispose { audio.close() } }
+    // Preparation may happen beneath branding; neither music nor effects may
+    // acquire focus or become audible until presentation has finished.
+    LaunchedEffect(audio, brandingFinished, appInForeground) {
+        audio.setForeground(brandingFinished && appInForeground)
+    }
     DisposableEffect(audio, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> audio.setForeground(true)
-                Lifecycle.Event.ON_PAUSE -> audio.setForeground(false)
-                else -> Unit
-            }
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) audio.setForeground(false)
         }
         lifecycle.addObserver(observer)
-        audio.setForeground(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-        onDispose { lifecycle.removeObserver(observer); audio.close() }
+        onDispose { lifecycle.removeObserver(observer) }
     }
     var musicVolume by remember { mutableFloatStateOf(prefs.getFloat("audio_music_v1", .35f).coerceIn(0f, 1f)) }
     LaunchedEffect(audio, sfxVolume, musicVolume) { audio.setVolumes(sfxVolume, musicVolume) }
