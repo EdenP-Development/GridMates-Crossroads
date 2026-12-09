@@ -137,6 +137,23 @@ internal object CrossroadsCameraPreset {
         return minOf(preset, cap)
     }
 
+    /** Manual exploration may bring either world edge into the usable area,
+     * instead of trapping it beneath the fixed HUD or bottom action dock. */
+    fun boundManualVertical(desired: Float, height: Float, worldTop: Float,
+        worldBottom: Float, zoom: Float, topOverlay: Float, bottomOverlay: Float,
+        immersive: Boolean): Float {
+        val ordinary = com.playereden.crossroads.core.CameraGeometry.boundTranslation(
+            desired, height, worldTop, worldBottom, zoom)
+        if (!immersive || height <= 0f || worldBottom <= worldTop ||
+            !topOverlay.isFinite() || !bottomOverlay.isFinite() ||
+            topOverlay < 0f || bottomOverlay < 0f ||
+            topOverlay + bottomOverlay >= height * .90f) return ordinary
+        val center = height * .5f
+        val min = height - bottomOverlay - (center + (worldBottom - center) * zoom)
+        val max = topOverlay - (center + (worldTop - center) * zoom)
+        return if (min <= max) desired.coerceIn(min, max) else (min + max) * .5f
+    }
+
     // Centre of the decision's visible area between HUD and route dock.
     const val FORK_PREVIEW_HEIGHT = .36f
 

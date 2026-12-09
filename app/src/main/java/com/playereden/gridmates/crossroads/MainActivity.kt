@@ -27,6 +27,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,6 +44,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
@@ -108,8 +111,8 @@ class MainActivity : ComponentActivity() {
                     outline = Color(0xFF978B76), outlineVariant = Color(0xFFD8CCB3)
                 )
             ) {
-                StartupBranding(showInitially = savedInstanceState == null, lifecycle = lifecycle) {
-                    CrossroadsApp(classicBoard, quickBoard, longBoard, catalogue, regionalBoard, convergenceBoard)
+                StartupBranding(showInitially = savedInstanceState == null, lifecycle = lifecycle) { brandingFinished ->
+                    CrossroadsApp(classicBoard, quickBoard, longBoard, catalogue, regionalBoard, convergenceBoard, brandingFinished)
                 }
             }
         }
@@ -123,7 +126,8 @@ private fun CrossroadsApp(
     longBoard: BoardDefinition,
     catalogue: EventCatalogue,
     regionalBoard: BoardDefinition? = null,
-    convergenceBoard: BoardDefinition? = null
+    convergenceBoard: BoardDefinition? = null,
+    brandingFinished: Boolean
 ) {
     val knownBoards = remember(classicBoard, quickBoard, longBoard, regionalBoard, convergenceBoard) {
         val original = listOfNotNull(classicBoard, quickBoard, longBoard, regionalBoard)
@@ -329,9 +333,155 @@ private fun CrossroadsApp(
             }.getOrDefault(PresentationSpeed.COZY)
         )
     }
+    val audio = remember(context) { CrossroadsAudio(context.applicationContext) }
+    var sfxVolume by remember { mutableFloatStateOf(prefs.getFloat("audio_sfx_v1", .7f).coerceIn(0f, 1f)) }
+    var showAudioSettings by remember { mutableStateOf(false) }
+    DisposableEffect(audio) { onDispose { audio.close() } }
+    // Preparation may happen beneath branding; neither music nor effects may
+    // acquire focus or become audible until presentation has finished.
+    LaunchedEffect(audio, brandingFinished, appInForeground) {
+        audio.setForeground(brandingFinished && appInForeground)
+    }
+    DisposableEffect(audio, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) audio.setForeground(false)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    var musicVolume by remember { mutableFloatStateOf(prefs.getFloat("audio_music_v1", .35f).coerceIn(0f, 1f)) }
+    LaunchedEffect(audio, sfxVolume, musicVolume) { audio.setVolumes(sfxVolume, musicVolume) }
     val haptics = LocalHapticFeedback.current
     var touchFeedback by remember {
         mutableStateOf(prefs.getBoolean("feel_touch_feedback_v1", true))
+    }
+    if (showAudioSettings) {
+        val musicState = audio.musicState
+        var showTracks by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { showAudioSettings = false },
+            title = { Text("Music Corner", color = Forest, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(musicState.track.title, color = Forest,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleMedium)
+                            Text("Tabletop Strategy · " + musicState.status,
+                                color = Forest, style = MaterialTheme.typography.bodySmall)
+                            // Wrap controls at narrow widths or large font sizes
+                            // rather than clipping their labels.
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val compact = maxWidth.value / LocalDensity.current.fontScale < 250f
+                                if (compact) {
+                                    Column(Modifier.fillMaxWidth()) {
+                                        Button(onClick = { audio.setMusicPaused(!musicState.userPaused) },
+                                            enabled = musicState.status != "Unavailable",
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                            Text(if (musicState.userPaused) "Resume" else "Pause")
+                                        }
+                                        Row(Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween) {
+                                            TextButton(onClick = { audio.previousTrack() },
+                                                modifier = Modifier.heightIn(min = 48.dp)) { Text("Previous") }
+                                            TextButton(onClick = { audio.nextTrack() },
+                                                modifier = Modifier.heightIn(min = 48.dp)) { Text("Next") }
+                                        }
+                                    }
+                                } else {
+                                    Row(Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween) {
+                                        TextButton(onClick = { audio.previousTrack() }) { Text("Previous") }
+                                        Button(onClick = { audio.setMusicPaused(!musicState.userPaused) },
+                                            enabled = musicState.status != "Unavailable") {
+                                            Text(if (musicState.userPaused) "Resume" else "Pause")
+                                        }
+                                        TextButton(onClick = { audio.nextTrack() }) { Text("Next") }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    TextButton(onClick = { showTracks = !showTracks }) {
+                        Text(if (showTracks) "Hide soundtrack" else "Choose track (${TabletopSoundtrack.tracks.size})")
+                    }
+                    if (showTracks) {
+                        Column(Modifier.selectableGroup()) {
+                            TabletopSoundtrack.tracks.forEach { track ->
+                                val selected = track.id == musicState.track.id
+                                Row(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .selectable(selected = selected, role = Role.RadioButton,
+                                            onClick = { if (!selected) audio.selectTrack(track.id) })
+                                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    RadioButton(selected = selected, onClick = null)
+                                    Text(track.title, modifier = Modifier.weight(1f), color = Forest)
+                                }
+                            }
+                        }
+                    }
+                    Text("Playback mode", style = MaterialTheme.typography.labelLarge)
+                    Column(Modifier.selectableGroup()) {
+                        SoundtrackMode.values().forEach { mode ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .selectable(selected = mode == musicState.mode,
+                                        role = Role.RadioButton,
+                                        onClick = { audio.setRotationMode(mode) })
+                                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                RadioButton(selected = mode == musicState.mode, onClick = null)
+                                Text(mode.label, color = Forest)
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                    Text("Music · ${(musicVolume * 100).toInt()}%")
+                    Slider(value = musicVolume,
+                        modifier = Modifier.semantics { contentDescription = "Music volume" },
+                        onValueChange = { value ->
+                        musicVolume = value
+                        prefs.edit().putFloat("audio_music_v1", value).apply()
+                    })
+                    Text("Sound effects · ${(sfxVolume * 100).toInt()}%")
+                    Slider(value = sfxVolume,
+                        modifier = Modifier.semantics { contentDescription = "Sound effects volume" },
+                        onValueChange = { value ->
+                        sfxVolume = value
+                        prefs.edit().putFloat("audio_sfx_v1", value).apply()
+                    }, onValueChangeFinished = { audio.play(TabletopCue.CLICK) })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Touch feedback", Modifier.weight(1f))
+                        Switch(checked = touchFeedback,
+                            modifier = Modifier.semantics { contentDescription = "Touch feedback" },
+                            onCheckedChange = {
+                            touchFeedback = it
+                            prefs.edit().putBoolean("feel_touch_feedback_v1", it).apply()
+                        })
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showAudioSettings = false }) { Text("Done") } }
+        )
     }
     // QA-only presentation switch, independent from match state and saves.
     // Allows a same-board/same-art comparison of illustrated route treatments.
@@ -393,6 +543,7 @@ private fun CrossroadsApp(
         session = null
     }
     var rollingFace by remember(game) { mutableIntStateOf(1) }
+    var settledFace by remember(game) { mutableStateOf<Int?>(null) }
     val rollingTilt by animateFloatAsState(
         targetValue = if (rollingDie) {
             when (rollingFace % 4) { 0 -> -12f; 1 -> 9f; 2 -> 13f; else -> -8f }
@@ -401,11 +552,18 @@ private fun CrossroadsApp(
         label = "dice-wobble"
     )
     var recentReveal by remember(game) { mutableStateOf<EncounterNote?>(null) }
-    val latestNote = state?.encounters?.lastOrNull()
+    val latestNote = state?.encounters?.lastOrNull()?.let { game?.presentedEncounter(it) ?: it }
     LaunchedEffect(game, latestNote) {
         if (latestNote != null && !(startedFromCheckpoint && revision == 0)) {
+            if (appInForeground) audio.play(when (latestNote.kind) {
+                "setback" -> TabletopCue.HAZARD
+                "mischief" -> TabletopCue.MISCHIEF
+                else -> TabletopCue.BENEFIT
+            })
             recentReveal = latestNote
-            delay(2100)
+            // Keep encounter feedback readable without slowing the next action.
+            // Capture the selected pace at reveal time, like the dice animation.
+            delay(PresentationPacing.encounterRevealMillis(speed, transitionDelay))
             recentReveal = null
         }
     }
@@ -416,6 +574,7 @@ private fun CrossroadsApp(
             // Capture the pace for the full animation, even if the user
             // switches Cozy/Brisk while a roll is in progress.
             val rollSpeed = speed
+            audio.play(TabletopCue.ROLL)
             val previewFaces = intArrayOf(2, 5, 1, 6, 3, 4)
             repeat(rollSpeed.dieFrames) { step ->
                 // These deterministic preview pips are decorative only; the
@@ -460,14 +619,24 @@ private fun CrossroadsApp(
                             persistGame(game)
                         }
                         cameraTrackIndex = PresentationPacing.mover(before, game.snapshot())
-                        transitionDelay = PresentationPacing.waitForMovement(before, game.snapshot(), speed)
+                        transitionDelay = PresentationPacing.waitForMovement(before, game.snapshot(), rollSpeed)
                         turnReady = false
+                        // The actual rolled face is available only after the engine action.
+                        // Display it during the opening part of travel; never reroll or defer persistence.
+                        settledFace = game.lastPresentedRoll
                         revision++
                     }
                 }
             }
             rollingDie = false
             queuedLabRoll = null
+        }
+    }
+    LaunchedEffect(game, settledFace, revision) {
+        if (settledFace != null) {
+            if (appInForeground) audio.play(TabletopCue.SETTLE)
+            delay(if (speed == PresentationSpeed.COZY) 650L else 180L)
+            settledFace = null
         }
     }
     val actionScroll = rememberScrollState()
@@ -493,7 +662,7 @@ private fun CrossroadsApp(
     // a dismissed menu from replaying the last movement delay or skipping a turn.
     val readingOrMenuOpen = showGuide || showJournal || inspectBoard ||
         confirmExit || showMatchOptions || showResults ||
-        importPending != null || transferMessage != null
+        importPending != null || transferMessage != null || showAudioSettings
     LaunchedEffect(game, revision, turnReady, readingOrMenuOpen, appInForeground, lanRole, lanConnected) {
         // In nearby play only the host advances AI. Guests replay host checkpoints
         // and must never independently consume their own dice/event randomness.
@@ -502,7 +671,7 @@ private fun CrossroadsApp(
             (lanRole != LanRole.HOST || lanConnected) &&
             TurnFlowGate.mayAdvanceAi(state, turnReady, readingOrMenuOpen, appInForeground)
         ) {
-            delay(speed.aiBreathMillis)
+            delay(PresentationPacing.aiDecisionDelay(game.phase, speed))
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
                 lanRole == LanRole.GUEST || (lanRole == LanRole.HOST && !lanConnected)
             ) {
@@ -518,6 +687,9 @@ private fun CrossroadsApp(
             cameraTrackIndex = PresentationPacing.mover(before, game.snapshot())
             transitionDelay = PresentationPacing.waitForMovement(before, game.snapshot(), speed)
             turnReady = false
+            if (before.phase == Phase.ROLL && lanRole == LanRole.OFFLINE) {
+                settledFace = game.lastPresentedRoll
+            }
             revision++
         }
     }
@@ -533,6 +705,8 @@ private fun CrossroadsApp(
             } else {
                 ((System.currentTimeMillis() - matchStartedAtEpochMillis).coerceAtLeast(0L) / 1000L)
             }
+            if (appInForeground && !(startedFromCheckpoint && revision == 0))
+                audio.play(TabletopCue.FINISH)
             resultsPresented = true
             showResults = true
         }
@@ -745,6 +919,8 @@ private fun CrossroadsApp(
 
     fun localAction(action: LanAction) {
         val current = session ?: return
+        // Reject stale callbacks before recomposition disables their controls.
+        if (!turnReady || rollingDie || current.players[current.currentIndex].isBot) return
         if (lanRole == LanRole.GUEST) {
             if (!lanConnected || lanPendingAction || current.currentIndex != 1) return
             runCatching {
@@ -844,6 +1020,17 @@ private fun CrossroadsApp(
         localIsCurrentSeat && !state.players[state.playerIndex].isBot &&
         game.availableRoutes().size >= 2 && turnReady &&
         !routeDialogDismissed && !inspectBoard && !confirmExit && !showGuide
+    // Announce a new actionable junction once, not every reopening of its sheet.
+    var lastAudibleFork by remember(activeMatchId) { mutableStateOf<String?>(null) }
+    val audibleFork = if (routeChoiceSheetVisible && state != null)
+        "${state.revision}:${state.playerIndex}:${state.players[state.playerIndex].position}" else null
+    LaunchedEffect(activeMatchId, audibleFork) {
+        if (audibleFork != null && audibleFork != lastAudibleFork) {
+            lastAudibleFork = audibleFork
+            if (appInForeground && !(startedFromCheckpoint && revision == 0))
+                audio.play(TabletopCue.FORK)
+        }
+    }
     // A real game viewport hides Android system chrome during an active match.
     // The home / lobby / dialogs retain their normal app presentation.
     val matchIsImmersive = game != null && lanScreen == LanScreen.NONE
@@ -900,12 +1087,19 @@ private fun CrossroadsApp(
         CrossroadsHomeScreen(
             wins = wins,
             completed = matches,
-            onStart = { seats, localPlayers, opponents, starter -> start(seats, localPlayers, opponents, starter) },
+            onStart = { seats, localPlayers, opponents, starter ->
+                audio.play(TabletopCue.CLICK)
+                start(seats, localPlayers, opponents, starter)
+            },
+            onAudioSettings = { audio.play(TabletopCue.CLICK); showAudioSettings = true },
             selectedCourseId = selectedCourseId,
             regionalCourseId = regionalBoard?.id,
             convergenceCourseId = convergenceBoard?.id,
             onCourseChange = { courseId ->
-                if (courseId in knownBoards) selectedCourseId = courseId
+                if (courseId in knownBoards && selectedCourseId != courseId) {
+                    audio.play(TabletopCue.CLICK)
+                    selectedCourseId = courseId
+                }
             },
             boardLook = boardLook,
             onBoardLookChange = { look ->
@@ -1007,12 +1201,13 @@ private fun CrossroadsApp(
                     },
                     stepMillis = speed.stepMillis, focusPlayerIndex = cameraTrackIndex,
                     isTurnTransitioning = !turnReady,
-                    startAtCurrent = startedFromCheckpoint)
+                    startAtCurrent = startedFromCheckpoint,
+                    onTravelCue = { audio.play(it) })
             }
             // Die anticipation takes place over the world, not in a dialog.
             // The engine still rolls once after this decorative preview.
             AnimatedVisibility(
-                visible = rollingDie && state.phase == Phase.ROLL && localIsCurrentSeat,
+                visible = (rollingDie && state.phase == Phase.ROLL && localIsCurrentSeat) || settledFace != null,
                 modifier = Modifier.align(Alignment.Center).offset(y = (-82).dp),
                 enter = fadeIn(tween(durationMillis = 95)),
                 exit = fadeOut(tween(durationMillis = 120))
@@ -1023,7 +1218,10 @@ private fun CrossroadsApp(
                     border = androidx.compose.foundation.BorderStroke(3.dp, Color(0xFFD9B776)),
                     shadowElevation = 14.dp,
                     modifier = Modifier.semantics {
-                        contentDescription = "Rolling travel die"
+                        contentDescription = settledFace?.let { "Rolled $it" } ?: "Rolling travel die"
+                        // Only the authoritative result is a live announcement.
+                        // Decorative preview faces remain silent.
+                        if (settledFace != null) liveRegion = LiveRegionMode.Polite
                     }
                 ) {
                     Column(
@@ -1031,13 +1229,16 @@ private fun CrossroadsApp(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        DieFace(rollingFace,
+                        DieFace(settledFace ?: rollingFace,
                             modifier = Modifier.size(66.dp).graphicsLayer {
                                 rotationZ = rollingTilt
                             },
                             announceFace = false)
                         Text(
-                            when (queuedLabRoll) {
+                            settledFace?.let { face ->
+                                if (state.players[cameraTrackIndex.coerceIn(state.players.indices)].isBot)
+                                    "${displaySeatName(cameraTrackIndex)} rolled $face" else "ROLLED $face"
+                            } ?: when (queuedLabRoll) {
                                 LabRoll.STEADY -> "STEADY"
                                 LabRoll.PUSH -> "PUSH"
                                 else -> "ROLLING…"
@@ -1224,6 +1425,10 @@ private fun CrossroadsApp(
                                 )
                             }
                             DropdownMenuItem(
+                                text = { Text("Audio settings") },
+                                onClick = { showMatchOptions = false; showAudioSettings = true }
+                            )
+                            DropdownMenuItem(
                                 text = {
                                     Text(if (touchFeedback) "Touch feedback: On"
                                         else "Touch feedback: Off")
@@ -1321,7 +1526,12 @@ private fun CrossroadsApp(
                             (if (!turnReady) cameraTrackIndex else state.playerIndex)
                                 .coerceIn(state.players.indices)
                         ],
-                        botTurn = state.players[state.playerIndex].isBot,
+                        // Match the badge to the traveler shown in the title and seat color,
+                        // not the next actor while the previous move is still animating.
+                        botTurn = state.players[
+                            (if (!turnReady) cameraTrackIndex else state.playerIndex)
+                                .coerceIn(state.players.indices)
+                        ].isBot,
                         detailsExpanded = showTurnDetails,
                         onToggleDetails = if (state.phase != Phase.FINISHED && (myAction || showTurnDetails))
                             ({ showTurnDetails = !showTurnDetails }) else null,
@@ -1347,12 +1557,18 @@ private fun CrossroadsApp(
                         state.encounters.isEmpty()
                     val actionNote = if (game.finalRoundPending)
                             "Final round · ${game.leadingFinisherName?.let { displayRecordedName(it) } ?: "A racer"} is at Finish. Remaining racers get one last turn."
-                        else if (initialInstructions) "Ready for your first move"
+                        else if (initialInstructions) when {
+                            state.players[state.playerIndex].isBot -> "$currentName will roll first."
+                            !localIsCurrentSeat -> "Waiting for $currentName to roll."
+                            rollingDie -> "Rolling the die…"
+                            game.playtestRules && lanRole == LanRole.OFFLINE -> "Choose Steady or Push to begin."
+                            else -> "Roll the die to travel that many spaces."
+                        }
                         else turnActionSummary(
                             phase = state.phase,
                             botTurn = state.players[state.playerIndex].isBot,
                             actorName = currentName,
-                            latestAction = displayNarrative(state.lastMessage)
+                            latestAction = displayNarrative(game.presentedNarrative(state))
                         )
                     // Long encounter explanations should not be clipped while
                     // an otherwise empty action dock occupies the bottom.
@@ -1368,13 +1584,22 @@ private fun CrossroadsApp(
                                 turnReady
                         )
                     ) {
-                        Text(actionNote, color = Bark,
+                        val compactNote = recentReveal?.takeIf { state.phase == Phase.ROLL && !game.finalRoundPending }
+                        Text(
+                            if (compactNote != null)
+                                "${compactNote.title} · ${displayNarrative(compactNote.outcome)}"
+                            else actionNote,
+                            color = Bark,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 2,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                     val die = state.die
-                    if (die != null && state.phase != Phase.FINISHED) {
+                    // A completed roll can retain its face in the snapshot, but
+                    // zero remaining steps is not an instruction to the next player.
+                    // The settled die overlay and journal preserve the roll feedback.
+                    if (die != null && state.phase != Phase.FINISHED &&
+                        state.remainingSteps > 0) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -1465,8 +1690,10 @@ private fun CrossroadsApp(
                                             title = "STEADY",
                                             detail = "4 spaces",
                                             onClick = {
-                                                queuedLabRoll = LabRoll.STEADY
-                                                rollingDie = true
+                                                if (turnReady && !rollingDie && game.phase == Phase.ROLL) {
+                                                    queuedLabRoll = LabRoll.STEADY
+                                                    rollingDie = true
+                                                }
                                             },
                                             enabled = turnReady && !rollingDie,
                                             modifier = Modifier.weight(1f)
@@ -1476,8 +1703,10 @@ private fun CrossroadsApp(
                                             detail = "1 or 5–8 spaces",
                                             warm = true,
                                             onClick = {
-                                                queuedLabRoll = LabRoll.PUSH
-                                                rollingDie = true
+                                                if (turnReady && !rollingDie && game.phase == Phase.ROLL) {
+                                                    queuedLabRoll = LabRoll.PUSH
+                                                    rollingDie = true
+                                                }
                                             },
                                             enabled = turnReady && !rollingDie,
                                             modifier = Modifier.weight(1f)
@@ -1487,12 +1716,17 @@ private fun CrossroadsApp(
                                     TabletopPrimaryActionButton(
                                         text = if (rollingDie) "ROLLING…" else "ROLL THE DIE",
                                         onClick = {
-                                            if (touchFeedback) {
-                                                haptics.performHapticFeedback(
-                                                    HapticFeedbackType.TextHandleMove
-                                                )
+                                            if (turnReady && !rollingDie && game.phase == Phase.ROLL &&
+                                                !game.players[game.currentIndex].isBot &&
+                                                (lanRole == LanRole.OFFLINE ||
+                                                    (lanConnected && !lanPendingAction))) {
+                                                rollingDie = true
+                                                if (touchFeedback) {
+                                                    haptics.performHapticFeedback(
+                                                        HapticFeedbackType.TextHandleMove
+                                                    )
+                                                }
                                             }
-                                            rollingDie = true
                                         },
                                         enabled = !rollingDie && turnReady &&
                                             (lanRole == LanRole.OFFLINE ||
@@ -1548,8 +1782,7 @@ private fun CrossroadsApp(
                                         pair.forEach { target ->
                                             TabletopActionTile(
                                                 title = displaySeatName(target),
-                                                detail = if (state.players[target].shield)
-                                                    "Shielded" else "Choose rival",
+                                                detail = game.targetConsequence(target) ?: "Choose rival",
                                                 onClick = {
                                                     localAction(LanAction(
                                                         LanActionType.TARGET, target = target
@@ -1591,9 +1824,13 @@ private fun CrossroadsApp(
                         .windowInsetsPadding(WindowInsets.safeDrawing),
                     contentAlignment = Alignment.BottomCenter
                 ) {
+                    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+                    val compactRouteSheet = maxHeight < 480.dp || fontScale >= 1.3f
+                    val sheetFraction = if (compactRouteSheet) 0.94f else 0.76f
                     Surface(
                         modifier = Modifier.fillMaxWidth()
-                            .heightIn(max = (maxHeight * 0.76f).coerceAtLeast(200.dp)),
+                            .heightIn(max = (maxHeight * sheetFraction).coerceAtLeast(200.dp)
+                                .coerceAtMost(maxHeight)),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(
                             topStart = 24.dp, topEnd = 24.dp
                         ),
@@ -1604,8 +1841,9 @@ private fun CrossroadsApp(
                         shadowElevation = 12.dp
                     ) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 17.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.padding(horizontal = 17.dp,
+                                vertical = if (compactRouteSheet) 10.dp else 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (compactRouteSheet) 6.dp else 12.dp)
                         ) {
                             Text(
                                 junction?.title ?: "Choose your path",
@@ -1657,7 +1895,10 @@ private fun CrossroadsApp(
                                                             game.steadyTravelChosen,
                                                             game.routeEncounterAvailable
                                                         )
-                                                    else (choice?.description ?: "Follow this trail"),
+                                                    else listOfNotNull(
+                                                        choice?.description ?: "Follow this trail",
+                                                        game.originalRouteForecast(route.id)
+                                                    ).joinToString("\n"),
                                                 risk = choice?.risk,
                                                 distance = if (game.playtestRules) null else routeDistances[route.id]
                                             )
@@ -1719,7 +1960,7 @@ private fun CrossroadsApp(
                                     Text("Turn ${note.turn} · ${displayRecordedName(note.actor)}",
                                         style = MaterialTheme.typography.labelSmall, color = Bark)
                                     Text(note.title, fontWeight = FontWeight.SemiBold, color = Forest)
-                                    Text(displayNarrative(note.outcome), style = MaterialTheme.typography.bodySmall, color = Bark)
+                                    Text(displayNarrative(game.presentedEncounter(note).outcome), style = MaterialTheme.typography.bodySmall, color = Bark)
                                 }
                             }
                         }
@@ -1758,7 +1999,9 @@ private fun CrossroadsApp(
                         }
                     }
                     BoxWithConstraints(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                            .background(Color(0xFF263D2C), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .clipToBounds(),
                         contentAlignment = Alignment.Center
                     ) {
                         // Fit the complete square into the actual remaining
@@ -1779,8 +2022,19 @@ private fun CrossroadsApp(
                     }
                     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Amber: hazard  •  Green: shelter  •  Purple: mischief",
-                            style = MaterialTheme.typography.bodySmall, color = Bark)
+                        Text("Landing spaces", fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelMedium, color = Forest)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Hazard" to Color(0xFFA15B24), "Shelter" to Color(0xFF426B44),
+                                "Mischief" to Color(0xFF76518E)).forEach { (label, tint) ->
+                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Box(Modifier.size(12.dp).background(tint,
+                                        androidx.compose.foundation.shape.CircleShape))
+                                    Text(label, style = MaterialTheme.typography.bodySmall, color = Bark)
+                                }
+                            }
+                        }
                         Text("Pinch to inspect · drag to explore",
                             style = MaterialTheme.typography.labelSmall, color = Bark)
                     }
@@ -1844,12 +2098,18 @@ private fun CrossroadsApp(
                                 }
                             }
                             CrossroadsResultsContent(
-                                state = state,
+                                // Results are presentation only; keep the verified snapshot intact.
+                                state = state.copy(encounters = state.encounters.map(game::presentedEncounter)),
                                 courseId = board.id,
                                 elapsedSeconds = finishedElapsedSeconds,
                                 finishReceipt = game.fairFinishReceipt,
                                 displayName = ::displayRecordedName,
                                 displayNarrative = ::displayNarrative,
+                                localSeatIndex = when (lanRole) {
+                                    LanRole.GUEST -> 1
+                                    LanRole.HOST -> 0
+                                    LanRole.OFFLINE -> state.players.indices.singleOrNull { !state.players[it].isBot }
+                                },
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                             TabletopPrimaryActionButton(
@@ -1991,7 +2251,8 @@ private fun BoardCanvas(
     startAtCurrent: Boolean = false,
     displayName: (String) -> String = { it },
     topOverlayPx: Float = 0f,
-    bottomOverlayPx: Float = 0f
+    bottomOverlayPx: Float = 0f,
+    onTravelCue: (TabletopCue) -> Unit = {}
 ) {
     // The scene is data-independent: scenery and optional illustrated pawns
     // are drawn beneath the authoritative routes and numeric seat labels.
@@ -2063,8 +2324,10 @@ private fun BoardCanvas(
     }
     // The live world magnifies interactive art; the full-map inspector keeps
     // its previous compact geometry for legibility and path overview.
-    val gamePieceScale = tokenScale * CrossroadsCameraPreset.tokenScale(immersiveWorld)
-    val roadVisibilityScale = CrossroadsCameraPreset.trailScale(immersiveWorld)
+    val gamePieceScale = tokenScale * CrossroadsCameraPreset.tokenScale(immersiveWorld) *
+        (if (immersiveWorld) 1.45f else 1.15f)
+    val roadVisibilityScale = CrossroadsCameraPreset.trailScale(immersiveWorld) *
+        (if (immersiveWorld) 1.45f else 1.20f)
     val nodeVisibilityScale = CrossroadsCameraPreset.markerScale(immersiveWorld)
     // Cached nearest-node spacing keeps wooden landing discs apart on dense courses.
     // The exact graph and node coordinates remain authoritative.
@@ -2096,6 +2359,7 @@ private fun BoardCanvas(
     val hopProgress = remember(matchKey, board.id, state.players.size, animateTokens) {
         List(state.players.size) { Animatable(0f) }
     }
+    val liveTravelCue by rememberUpdatedState(onTravelCue)
     val displayed = state.players.mapIndexed { i, player ->
         val path = player.traversed.toList()
         // The animation observes the rendered route history, never changes the rules engine.
@@ -2110,7 +2374,7 @@ private fun BoardCanvas(
                 val nodes = MoveTrail.steps(previous, path)
                 previous = path
                 // Use brief segments along the exact route, including backwards pranks.
-                for (id in nodes) {
+                for ((stepIndex, id) in nodes.withIndex()) {
                     val target = board.node(id)
                     hopProgress[i].snapTo(0f)
                     kotlinx.coroutines.coroutineScope {
@@ -2124,8 +2388,10 @@ private fun BoardCanvas(
                             animationSpec = tween(durationMillis = stepMillis)
                         )
                     }
+                    if (stepIndex < nodes.lastIndex) liveTravelCue(TabletopCue.STEP)
                 }
                 if (nodes.isNotEmpty()) {
+                    liveTravelCue(TabletopCue.LAND)
                     landingGlow[i].snapTo(1f)
                     landingGlow[i].animateTo(0f, animationSpec = tween(durationMillis = 260))
                 }
@@ -2179,7 +2445,8 @@ private fun BoardCanvas(
     val viewportWidth = canvasDimensions.width.toFloat()
     val viewportHeight = canvasDimensions.height.toFloat()
     val worldFrame = BoardWorldViewport.frame(canvasDimensions, immersiveWorld)
-    val atFork = state.phase == Phase.ROUTE && focusPlayerIndex == state.playerIndex
+    val atFork = state.phase == Phase.ROUTE && focusPlayerIndex == state.playerIndex &&
+        !isTurnTransitioning
     val forkNode = if (atFork) board.node(state.players[state.playerIndex].position) else null
     val forkExits = forkNode?.next?.map { dest ->
         board.node(dest).let { Offset(it.x, it.y) }
@@ -2207,7 +2474,8 @@ private fun BoardCanvas(
         targetValue = when (cameraMode) {
             BoardCameraMode.FOLLOW -> {
                 val preset = forkPreview?.zoom ?: CrossroadsCameraPreset.followZoom(
-                    state.phase, state.turn, animateTokens
+                    if (isTurnTransitioning && state.phase != Phase.ROLL) Phase.ROLL else state.phase,
+                    state.turn, animateTokens
                 )
                 if (immersiveWorld) CrossroadsCameraPreset.portraitContextZoom(
                     preset, viewportWidth, viewportHeight
@@ -2215,7 +2483,7 @@ private fun BoardCanvas(
             }
             BoardCameraMode.MANUAL -> manualZoom
         },
-        animationSpec = tween(durationMillis = 330),
+        animationSpec = tween(durationMillis = if (stepMillis >= 300) 520 else 330),
         label = "board-camera-zoom"
     )
     val cameraZoom = if (cameraMode == BoardCameraMode.MANUAL) manualZoom else autoZoom
@@ -2225,7 +2493,12 @@ private fun BoardCanvas(
         liveWorld = immersiveWorld,
         baseDiameterPx = 22f * gamePieceScale
     )
-    val focusPx = worldFrame.position(followedFocus.x, followedFocus.y)
+    // The pawn is already animated along its exact path. A second spring
+    // during travel adds avoidable camera lag, especially in Brisk mode.
+    // Keep the spring for stationary framing and subsequent fork previews.
+    val visibleFollowFocus = if (animateTokens && isTurnTransitioning &&
+        cameraMode == BoardCameraMode.FOLLOW) active else followedFocus
+    val focusPx = worldFrame.position(visibleFollowFocus.x, visibleFollowFocus.y)
     val desiredTranslation = when (cameraMode) {
         BoardCameraMode.FOLLOW -> Offset(
             CameraGeometry.centerTranslation(viewportWidth / 2f, focusPx.x, cameraZoom),
@@ -2244,8 +2517,8 @@ private fun BoardCanvas(
                 desiredTranslation.y, viewportHeight, worldFrame.top,
                 worldFrame.bottom, cameraZoom, state.phase, immersiveWorld
             )
-        else CameraGeometry.boundTranslation(desiredTranslation.y, viewportHeight,
-            worldFrame.top, worldFrame.bottom, cameraZoom)
+        else CrossroadsCameraPreset.boundManualVertical(desiredTranslation.y, viewportHeight,
+            worldFrame.top, worldFrame.bottom, cameraZoom, topOverlayPx, bottomOverlayPx, immersiveWorld)
     )
 
     // Touching the focused piece or double-tapping resumes cinematic following.
@@ -2274,6 +2547,8 @@ private fun BoardCanvas(
         )
     } else boundedTranslation
     // Keep pointer handlers in sync with the final rendered camera.
+    val liveTopOverlay by rememberUpdatedState(topOverlayPx)
+    val liveBottomOverlay by rememberUpdatedState(bottomOverlayPx)
     val liveZoom by rememberUpdatedState(cameraZoom)
     val liveTranslation by rememberUpdatedState(actualTranslation)
     val livePieceLocation by rememberUpdatedState(paintedPawn)
@@ -2288,7 +2563,7 @@ private fun BoardCanvas(
     val liveRouteChosen by rememberUpdatedState(onRouteChosen)
     val density = LocalDensity.current
     val insetPx = with(density) { if (immersiveWorld) 0f else 8.dp.toPx() }
-    val pieceTapRadiusPx = with(density) { 32.dp.toPx() }
+    val pieceTapRadiusPx = with(density) { 40.dp.toPx() }
     val routeTapRadiusPx = with(density) { 26.dp.toPx() }
 
     Card(
@@ -2299,7 +2574,8 @@ private fun BoardCanvas(
         Box(
             modifier = Modifier.fillMaxWidth().height(height).clipToBounds()
                 .semantics {
-                    contentDescription = "$cameraDescription Pinch to zoom or drag to explore."
+                    contentDescription = "$cameraDescription Pinch to zoom or drag to explore. " +
+                        "Accessibility actions: Recenter board or Show whole board."
                     stateDescription = if (cameraMode == BoardCameraMode.FOLLOW)
                         "Following the action" else "Exploring manually"
                     customActions = listOf(
@@ -2380,8 +2656,8 @@ private fun BoardCanvas(
                         manualTranslation = Offset(
                             CameraGeometry.boundTranslation(nextTranslation.x, canvasDimensions.width.toFloat(),
                                 worldFrame.left, worldFrame.right, nextZoom),
-                            CameraGeometry.boundTranslation(nextTranslation.y, canvasDimensions.height.toFloat(),
-                                worldFrame.top, worldFrame.bottom, nextZoom)
+                            CrossroadsCameraPreset.boundManualVertical(nextTranslation.y, canvasDimensions.height.toFloat(),
+                                worldFrame.top, worldFrame.bottom, nextZoom, liveTopOverlay, liveBottomOverlay, immersiveWorld)
                         )
                         cameraMode = BoardCameraMode.MANUAL
                     }
@@ -2484,10 +2760,10 @@ private fun BoardCanvas(
                     }
                     if (effectiveTrails == CrossroadsTrailStyle.ARTWORK && trailAtlas != null &&
                         (immersiveWorld || useOverheadArtwork) && boardLook == CrossroadsBoardLook.ILLUSTRATED) {
-                        // POLISH-03: live earthen trails are drawn at Canvas resolution,
-                        // not stretched from a 128x32 atlas at 2-4x zoom.
+                        // BETA-FEEL-01: raised carved paths give the live board tactile depth.
+                        // Render at Canvas resolution, not from a stretched texture.
                         // Original coordinates, route colors and tap hit geometry stay identical.
-                        drawCrossroadsEarthenTrail(
+                        drawCrossroadsCarvedTrail(
                             from = from,
                             to = position(dest),
                             route = route,
@@ -2561,14 +2837,25 @@ private fun BoardCanvas(
                     denseBoard && node.kind == "plain" -> 4.75f
                     denseBoard && node.kind == "event" -> 6.25f
                     else -> 7f
-                }) * nodeVisibilityScale
-                // Regional special markers keep a footprint proportional to the actual
-                // nearest graph space. Preserve legacy marker sizes on other courses.
-                val radius = if (DecisionLab.baseId(board.id) == CrossroadsCourse.REGIONAL_ID &&
-                    (node.kind == "fork" || node.kind == "event")) {
-                    val spacingPx = (nearestSpaceSpacing[node.id] ?: Float.POSITIVE_INFINITY) * drawWidth
-                    minOf(nominalRadius, (spacingPx * .34f).coerceAtLeast(2f))
-                } else nominalRadius
+                }) * nodeVisibilityScale * (if (immersiveWorld) {
+                    when (node.kind) {
+                        "event" -> 1.8f
+                        "fork" -> 1.5f
+                        "start", "finish" -> 1.4f
+                        else -> 1.5f
+                    }
+                } else 1.2f)
+                // Keep details legible at wide zoom without covering neighboring spaces.
+                // Screen-space floors are subordinate to actual authored node spacing.
+                val spacingPx = (nearestSpaceSpacing[node.id] ?: Float.POSITIVE_INFINITY) * drawWidth
+                val minimumScreenRadius = when (node.kind) {
+                    "fork", "start", "finish" -> 12.dp.toPx()
+                    "event" -> 10.dp.toPx()
+                    else -> 7.dp.toPx()
+                }
+                val readableRadius = maxOf(nominalRadius,
+                    minimumScreenRadius / cameraZoom.coerceAtLeast(.1f))
+                val radius = minOf(readableRadius, (spacingPx * .34f).coerceAtLeast(2f))
                 // VISUAL-83: Start and Finish feel like physical sockets for
                 // the travelers, not two ordinary dots. Shared graph centers
                 // and the original S/F labels remain authoritative.
@@ -2604,12 +2891,12 @@ private fun BoardCanvas(
                             val paint = android.graphics.Paint().apply {
                                 isAntiAlias = true
                                 this.color = android.graphics.Color.WHITE
-                                textSize = 8.5f
+                                textSize = radius * .71f
                                 isFakeBoldText = true
                                 textAlign = android.graphics.Paint.Align.CENTER
                             }
-                            canvas.nativeCanvas.drawText("?", labelAt.x,
-                                labelAt.y + 3f, paint)
+                            val baseline = labelAt.y - (paint.ascent() + paint.descent()) / 2f
+                            canvas.nativeCanvas.drawText("?", labelAt.x, baseline, paint)
                         }
                     }
                 } else {
@@ -2627,21 +2914,15 @@ private fun BoardCanvas(
                             radius = 16.5f, center = center,
                             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f))
                     }
-                    // QA prototype: regular playable spaces look like carved
-                    // wooden board tokens, not flat white pixels. Draw only on
-                    // the illustrated LIVE board; preserve the full-map overview,
-                    // special fork/event symbols and all existing game logic.
-                    if (BuildConfig.DEBUG && immersiveWorld &&
+                    // Carved landing spaces are physical-looking board pieces.
+                    // Preserve the compact full-map overview and classic appearance.
+                    if (immersiveWorld &&
                         boardLook == CrossroadsBoardLook.ILLUSTRATED &&
                         (node.kind == "plain" || node.kind == "merge")
                     ) {
-                        val diskRadius = CrossroadsBoardSpaceGeometry.radius(
-                            originalRadius = radius,
-                            nearestSpacingNormalized =
-                                nearestSpaceSpacing[node.id] ?: Float.POSITIVE_INFINITY,
-                            squareWorldSidePx = drawWidth,
-                            liveWorld = true
-                        )
+                        // The tactile shadow extends 1.5 radii from the center.
+                        // Keep that footprint inside half the nearest node spacing.
+                        val diskRadius = minOf(radius * 1.2f, (spacingPx * .30f).coerceAtLeast(2f))
                         drawCrossroadsTactileSpace(center, diskRadius)
                     } else {
                         when (effectiveTrails) {
@@ -2665,12 +2946,16 @@ private fun BoardCanvas(
                             val label = when (node.kind) { "fork" -> "?"; "start" -> "S"; else -> "F" }
                             val paint = android.graphics.Paint().apply {
                                 isAntiAlias = true
-                                this.color = android.graphics.Color.WHITE
-                                textSize = 11f
+                                // Dark ink on the gold/brown markers; cream on the green Start.
+                                this.color = if (node.kind == "start")
+                                    android.graphics.Color.rgb(255, 248, 225)
+                                else android.graphics.Color.rgb(37, 29, 20)
+                                textSize = radius * .85f
                                 textAlign = android.graphics.Paint.Align.CENTER
                                 isFakeBoldText = true
                             }
-                            canvas.nativeCanvas.drawText(label, center.x, center.y + 4f, paint)
+                            val baseline = center.y - (paint.ascent() + paint.descent()) / 2f
+                            canvas.nativeCanvas.drawText(label, center.x, baseline, paint)
                         }
                     }
                 }
@@ -2730,7 +3015,11 @@ private fun BoardCanvas(
             }
             // Use animated on-screen coordinates to spread clustered tokens.
             // Snapshot positions can already be several spaces ahead mid-animation.
-            state.players.forEachIndexed { i, _ ->
+            // Draw the active/moving traveler last so overlapping neighbors cannot
+            // obscure its seat number. Cluster offsets still use original seat order.
+            val pawnDrawOrder = state.players.indices.filter { it != highlightedSeat } +
+                state.players.indices.filter { it == highlightedSeat }
+            pawnDrawOrder.forEach { i ->
                 val group = displayed.indices.filter { index ->
                     (displayed[index] - displayed[i]).getDistance() < 0.012f
                 }

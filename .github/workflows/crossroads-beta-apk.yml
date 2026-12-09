@@ -52,6 +52,8 @@ jobs:
           mkdir -p qa-signing
           curl --fail --location --silent --show-error --retry 3             "https://raw.githubusercontent.com/PlayerEden/GridMates-Word-Search/183b8845b247a0ca40541f06e517999961600bc9/qa-signing/wordsearch-qa.p12"             --output qa-signing/wordsearch-qa.p12
           echo "cbe50b2b4a34f3a8433e28ddc0efd5307a1adf9aa91e324ca757f40c6aec91ee  qa-signing/wordsearch-qa.p12" | sha256sum --check
+      - name: Reconstruct approved runtime soundtrack
+        run: python3 tools/prepare_tabletop_soundtrack.py
       - name: Build unsigned candidate and validate source
         id: compile
         shell: bash
@@ -59,6 +61,7 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]
           code=$((3000 + GITHUB_RUN_NUMBER))
+          (( code > 3004 ))
           echo "beta_code=$code" >> "$GITHUB_OUTPUT"
           sdkmanager_bin="$(command -v sdkmanager || true)"
           if [[ -z "$sdkmanager_bin" && -n "${ANDROID_HOME:-}" ]]; then
@@ -67,15 +70,16 @@ jobs:
           [[ -n "$sdkmanager_bin" ]] || { echo "Android SDK cmdline tools unavailable"; exit 1; }
           "$sdkmanager_bin" 'platforms;android-35' 'build-tools;35.0.0'
           python3 scripts/check_release_surface.py
-          gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleRelease "-PcrossroadsQaVersionCode=$code" --console=plain
+          gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleRelease "-PcrossroadsQaVersionCode=$code" "-PcrossroadsSoundtrackZip=$PWD/build/tabletop-transfer/runtime.zip" --console=plain
           unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$unsigned"
+          python3 tools/check_soundtrack_apk.py "$unsigned"
           unzip -p "$unsigned" assets/branding/startup/v1/spudacus.png | sha256sum -c <(echo "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  -")
           unzip -p "$unsigned" assets/branding/startup/v1/gridmates.png | sha256sum -c <(echo "eef6d631cac0b9523f7e0dbebac229f9a2458d36fe2e73e111d251704d9ff292  -")
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$unsigned" | tee /tmp/crossroads-release-badging.txt
           grep -F "package: name='com.playereden.gridmates.crossroads'" /tmp/crossroads-release-badging.txt
-          grep -F "application-label:'GridMates: Crossroads'" /tmp/crossroads-release-badging.txt
+          grep -F "application-label:'Crossroads'" /tmp/crossroads-release-badging.txt
           "$tools/aapt" dump permissions "$unsigned" | tee /tmp/crossroads-release-permissions.txt
           if grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE)" /tmp/crossroads-release-permissions.txt; then
             echo "ERROR: offline public APK requests network permissions." >&2
@@ -127,7 +131,7 @@ jobs:
           set -euo pipefail
           [[ "$UNSIGNED_SHA" =~ ^[a-f0-9]{64}$ ]]
           [[ "$BETA_CODE" =~ ^[0-9]+$ ]]
-          (( BETA_CODE > 2002 ))
+          (( BETA_CODE > 3004 ))
           unsigned=unsigned-input/app-release-unsigned.apk
           test -f "$unsigned" && test ! -L "$unsigned"
           echo "$UNSIGNED_SHA  $unsigned" | sha256sum -c -
@@ -164,7 +168,7 @@ jobs:
           grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT_SHA256" "$private_dir/verified.txt"
           "$tools/aapt" dump badging "$apk" | tee "$private_dir/badging.txt"
           grep -F "package: name='com.playereden.gridmates.crossroads' versionCode='$BETA_CODE' versionName='0.1.0'" "$private_dir/badging.txt"
-          grep -F "application-label:'GridMates: Crossroads'" "$private_dir/badging.txt"
+          grep -F "application-label:'Crossroads'" "$private_dir/badging.txt"
           "$tools/aapt" dump permissions "$apk" > "$private_dir/permissions.txt"
           if grep -E 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE)' "$private_dir/permissions.txt"; then
             echo "Unexpected network permissions in signed beta."

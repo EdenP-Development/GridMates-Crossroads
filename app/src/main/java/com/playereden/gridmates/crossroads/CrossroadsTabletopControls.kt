@@ -88,7 +88,7 @@ internal fun TabletopChoicePill(
         shadowElevation = 0.dp
     ) {
         BoxWithConstraints(contentAlignment = Alignment.Center) {
-            val safeInset = if (maxWidth >= 200.dp) 28.dp else 10.dp
+            val safeInset = if (maxWidth >= 200.dp) 28.dp else 18.dp
             OptionalTabletopButtonArt(
                 family = if (selected) TabletopArtFamily.PRIMARY else TabletopArtFamily.SECONDARY,
                 pressed = pressed, selected = selected

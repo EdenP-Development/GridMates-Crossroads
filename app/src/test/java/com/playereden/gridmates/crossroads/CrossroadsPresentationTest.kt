@@ -170,6 +170,26 @@ class CrossroadsPresentationTest {
         assertEquals(height * .63f, height / 2f + height / 2f * zoom + target, .01f)
     }
 
+    @Test fun manualExplorationRevealsBothWorldEdgesAboveFixedOverlays() {
+        val height = 1000f
+        val top = 120f
+        val bottom = 260f
+        for (zoom in listOf(1f, 2f, 4f)) {
+            val lo = CrossroadsCameraPreset.boundManualVertical(-10000f, height,
+                -100f, 1100f, zoom, top, bottom, true)
+            val hi = CrossroadsCameraPreset.boundManualVertical(10000f, height,
+                -100f, 1100f, zoom, top, bottom, true)
+            assertEquals(height - bottom, height / 2f + (1100f - height / 2f) * zoom + lo, .01f)
+            assertEquals(top, height / 2f + (-100f - height / 2f) * zoom + hi, .01f)
+        }
+        val ordinary = com.playereden.crossroads.core.CameraGeometry.boundTranslation(
+            -10000f, height, -100f, 1100f, 2f)
+        assertEquals(ordinary, CrossroadsCameraPreset.boundManualVertical(
+            -10000f, height, -100f, 1100f, 2f, top, bottom, false), .01f)
+        assertEquals(ordinary, CrossroadsCameraPreset.boundManualVertical(
+            -10000f, height, -100f, 1100f, 2f, 500f, 450f, true), .01f)
+    }
+
     @Test fun fullMapNeverReceivesImmersiveHudClamping() {
         val expected = com.playereden.crossroads.core.CameraGeometry.boundTranslation(
             -10000f, 800f, 18f, 782f, 2f

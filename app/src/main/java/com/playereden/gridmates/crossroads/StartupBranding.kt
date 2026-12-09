@@ -36,12 +36,12 @@ internal object StartupBrandingSpec {
 }
 
 /** Adapted from the owner-approved Sudoku startup v1.0 reference.
- *  A local overlay, not a loading gate or a replacement for game state. */
+ *  Presentation completion is passed to the root; it is not proof of data readiness. */
 @Composable
 internal fun StartupBranding(
     showInitially: Boolean,
     lifecycle: Lifecycle,
-    content: @Composable () -> Unit
+    content: @Composable (Boolean) -> Unit
 ) {
     val context = LocalContext.current.applicationContext
     val stages = StartupBrandingSpec.stages
@@ -85,7 +85,7 @@ internal fun StartupBranding(
     }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().then(if (visible) Modifier.clearAndSetSemantics {} else Modifier)) {
-            content()
+            content(!visible)
         }
         if (visible) {
             Box(
