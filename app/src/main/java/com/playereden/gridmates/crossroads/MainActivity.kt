@@ -86,17 +86,20 @@ private enum class BoardCameraMode { FOLLOW, MANUAL }
 private enum class LanRole { OFFLINE, HOST, GUEST }
 private enum class LabRoll { STEADY, PUSH }
 
+private data class CrossroadsStartupData(
+    val classic: BoardDefinition,
+    val quick: BoardDefinition,
+    val long: BoardDefinition,
+    val catalogue: EventCatalogue,
+    val regional: BoardDefinition?,
+    val convergence: BoardDefinition?
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = true
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightNavigationBars = true
-        val classicBoard = GameData.board(assets.open("boards/woodland_woven_trail.json").bufferedReader().use { it.readText() })
-        val quickBoard = GameData.board(assets.open("boards/woodland_brookside_quick.json").bufferedReader().use { it.readText() })
-        val longBoard = GameData.board(assets.open("boards/woodland_cedarwood_long.json").bufferedReader().use { it.readText() })
-        val regionalBoard = if (BuildConfig.DEBUG) GameData.board(assets.open("woodland_woven_regional_v05.json").bufferedReader().use { it.readText() }) else null
-        val convergenceBoard = if (BuildConfig.DEBUG) GameData.board(assets.open("woodland_woven_convergence_v02.json").bufferedReader().use { it.readText() }) else null
-        val catalogue = GameData.events(assets.open("events/woven_events_v02.json").bufferedReader().use { it.readText() })
         setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(
@@ -112,7 +115,41 @@ class MainActivity : ComponentActivity() {
                 )
             ) {
                 StartupBranding(showInitially = savedInstanceState == null, lifecycle = lifecycle) { brandingFinished ->
-                    CrossroadsApp(classicBoard, quickBoard, longBoard, catalogue, regionalBoard, convergenceBoard, brandingFinished)
+                    val initialization by produceState<Result<CrossroadsStartupData>?>(null) {
+                        value = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val classicBoard = GameData.board(assets.open("boards/woodland_woven_trail.json").bufferedReader().use { it.readText() })
+                                val quickBoard = GameData.board(assets.open("boards/woodland_brookside_quick.json").bufferedReader().use { it.readText() })
+                                val longBoard = GameData.board(assets.open("boards/woodland_cedarwood_long.json").bufferedReader().use { it.readText() })
+                                val regionalBoard = if (BuildConfig.DEBUG) GameData.board(assets.open("woodland_woven_regional_v05.json").bufferedReader().use { it.readText() }) else null
+                                val convergenceBoard = if (BuildConfig.DEBUG) GameData.board(assets.open("woodland_woven_convergence_v02.json").bufferedReader().use { it.readText() }) else null
+                                val catalogue = GameData.events(assets.open("events/woven_events_v02.json").bufferedReader().use { it.readText() })
+                                require(listOf(classicBoard.id, quickBoard.id, longBoard.id).distinct().size == 3)
+                                CrossroadsStartupData(classicBoard, quickBoard, longBoard, catalogue, regionalBoard, convergenceBoard)
+                            }
+                        }
+                    }
+                    val result = initialization
+                    val data = result?.getOrNull()
+                    when {
+                        data != null -> CrossroadsApp(data.classic, data.quick, data.long, data.catalogue,
+                            data.regional, data.convergence, brandingFinished)
+                        else -> Box(Modifier.fillMaxSize().background(Cream).padding(24.dp),
+                            contentAlignment = Alignment.Center) {
+                            if (brandingFinished) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    if (result == null) {
+                                        CircularProgressIndicator()
+                                        Text("Preparing your journey…")
+                                    } else {
+                                        Text("Crossroads couldn't prepare its game boards.", style = MaterialTheme.typography.titleMedium)
+                                        Text("Your saved progress has not been changed. Close and reopen the game to try again.")
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
