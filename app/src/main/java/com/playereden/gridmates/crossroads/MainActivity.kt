@@ -2891,6 +2891,25 @@ private fun BoardCanvas(
             // Reduce plain-node and trail thickness just for this dense atlas.
             val denseBoard = board.nodes.size >= 100
             // Shared board geography never changes with the event seed.
+            // Paint the complete terrain contact bed BEFORE any road surfaces.
+            // Per-edge shadowing on top of a previous edge made joins look taped.
+            // A shared, low-contrast earth shoulder connects the entire network.
+            if (boardLook == CrossroadsBoardLook.ILLUSTRATED &&
+                effectiveTrails == CrossroadsTrailStyle.ARTWORK && trailAtlas != null) {
+                val shoulder = (if (denseBoard) 24f else 28f) * roadVisibilityScale
+                board.nodes.forEach { node ->
+                    val from = position(node.id)
+                    node.next.forEach { dest ->
+                        val to = position(dest)
+                        drawLine(Color(0xFF435333).copy(alpha = .16f), from, to,
+                            strokeWidth = shoulder, cap = StrokeCap.Round)
+                        val contact = Offset(0f, 1.8f * roadVisibilityScale)
+                        drawLine(Color(0xFF493B27).copy(alpha = .20f),
+                            from + contact, to + contact,
+                            strokeWidth = shoulder * .86f, cap = StrokeCap.Round)
+                    }
+                }
+            }
             board.nodes.forEach { node ->
                 val from = position(node.id)
                 node.next.forEach { dest ->
@@ -2997,6 +3016,16 @@ private fun BoardCanvas(
                 val readableRadius = maxOf(nominalRadius,
                     minimumScreenRadius / cameraZoom.coerceAtLeast(.1f))
                 val radius = minOf(readableRadius, (spacingPx * .34f).coerceAtLeast(2f))
+                // Ground the medallions in the same warm material as the road.
+                // Limit contact footprint to the authored nearest-space budget.
+                if (boardLook == CrossroadsBoardLook.ILLUSTRATED &&
+                    effectiveTrails == CrossroadsTrailStyle.ARTWORK && trailAtlas != null &&
+                    node.kind != "plain" && node.kind != "merge") {
+                    val contactRadius = minOf(radius * 1.18f,
+                        (spacingPx * .42f).coerceAtLeast(2f))
+                    drawCircle(Color(0xFF493B27).copy(alpha = .28f),
+                        radius = contactRadius, center = center + Offset(0f, radius * .13f))
+                }
                 // VISUAL-83: Start and Finish feel like physical sockets for
                 // the travelers, not two ordinary dots. Shared graph centers
                 // and the original S/F labels remain authoritative.
