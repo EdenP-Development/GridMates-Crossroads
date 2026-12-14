@@ -154,6 +154,61 @@ val requireReleaseSoundtrack = tasks.register("requireReleaseSoundtrack") {
     }
 }
 
+// Preserve upstream legal files by component, including files inside AAR jars.
+// This is evidence collection, not an assertion that every license is satisfied.
+val thirdPartyAssets = layout.buildDirectory.dir("generated/thirdPartyNotices/assets")
+val releaseRuntime = providers.provider { configurations.getByName("releaseRuntimeClasspath") }
+val collectThirdPartyNotices = tasks.register("collectThirdPartyNotices") {
+    inputs.files(releaseRuntime)
+    outputs.dir(thirdPartyAssets)
+    doLast {
+        val root = thirdPartyAssets.get().dir("third-party-notices").asFile
+        root.deleteRecursively()
+        root.mkdirs()
+        val inventory = mutableListOf<String>()
+        val legalName = Regex("(?i)(LICENSE|LICENCE|NOTICE|COPYING|COPYRIGHT|AL2\\.0|LGPL2\\.1|DEPENDENCIES)([._-].*)?")
+        fun extract(bytes: ByteArray, folder: java.io.File, depth: Int): Int {
+            var count = 0
+            ZipInputStream(bytes.inputStream()).use { zip ->
+                var index = 0
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    val name = entry.name.substringAfterLast('/')
+                    if (!entry.isDirectory && legalName.matches(name)) {
+                        folder.mkdirs()
+                        val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                        folder.resolve("${index}_$safe").writeBytes(zip.readBytes())
+                        count++
+                    } else if (!entry.isDirectory && depth == 0 && name.endsWith(".jar")) {
+                        count += extract(zip.readBytes(), folder.resolve("jar_${index}"), depth + 1)
+                    }
+                    index++
+                    zip.closeEntry()
+                }
+            }
+            return count
+        }
+        releaseRuntime.get().incoming.artifacts.artifacts
+            .sortedBy { it.id.componentIdentifier.displayName + ":" + it.file.name }
+            .forEachIndexed { index, artifact ->
+                val id = artifact.id.componentIdentifier
+                if (id is org.gradle.api.artifacts.component.ModuleComponentIdentifier) {
+                    val coordinate = "${id.group}:${id.module}:${id.version}"
+                    val folder = root.resolve("${index}_" + coordinate.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+                    val count = if (artifact.file.extension in listOf("jar", "aar", "zip"))
+                        extract(artifact.file.readBytes(), folder, 0) else 0
+                    inventory.add("$coordinate | ${artifact.file.name} | embedded legal files: $count")
+                }
+            }
+        root.resolve("inventory.txt").writeText(inventory.joinToString("\n", postfix = "\n"))
+        root.resolve("README.txt").writeText(
+            "Third-party components and original embedded legal files. " +
+                "An entry with zero files requires separate upstream license/notice review.\n"
+        )
+        check(inventory.isNotEmpty()) { "No release runtime artifacts inventoried" }
+    }
+}
+
 android {
     namespace = "com.playereden.gridmates.crossroads"
     compileSdk = 35
@@ -195,6 +250,7 @@ android {
     sourceSets.getByName("main").assets.srcDir(rootProject.file("data"))
     sourceSets.getByName("main").assets.srcDir(startupAssetsDir)
     sourceSets.getByName("main").assets.srcDir(soundtrackAssets)
+    sourceSets.getByName("release").assets.srcDir(thirdPartyAssets)
     androidResources { noCompress += "m4a" }
     sourceSets.getByName("main").res.srcDir(launcherResDir)
     // QA-only prototype assets; not bundled into the public release.
@@ -204,7 +260,7 @@ android {
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 tasks.named("preBuild").configure { dependsOn(prepareStartupBranding, prepareCrossroadsLauncher, prepareTabletopSoundtrack) }
-tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(requireReleaseSoundtrack) }
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(requireReleaseSoundtrack, collectThirdPartyNotices) }
 dependencies {
     implementation(project(":core"))
     implementation("androidx.media3:media3-exoplayer:1.8.0")
