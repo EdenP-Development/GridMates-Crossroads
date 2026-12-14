@@ -1,3 +1,13 @@
+# Current release evidence — December 14, 2026
+
+Supersedes older source-only status below; historical restrictions remain unless explicitly superseded by owner authorization.
+
+- Integrated CI source 28fc7e2e138a0f77d091edc88e3142a727299d95, PR merge checkout dd7389a61dd37a7a82d936d1b62d35b997f2e581. Rules #634 and Android #1266 passed; QA2266 artifact 16791584145; release evidence 16792791578. QA package is not an upgrade for owner3004.
+- Six soundtrack files verified in compiled APKs; current transfer recipe reconstructs the pinned archive from 19 repository segments. Earlier source-only documentation does not describe this current CI. Confirm repository/artifact visibility and owner-approved distribution entitlement before further distribution; technical import approval is not commercial rights proof.
+- Upstream license supplement and embedded notices passed APK byte verification. Remaining rights review: exact module-specific notices, soundtrack creation dates/plan entitlement and any input/remix rights, other packaged asset register and storefront art. No blanket clearance.
+- Permanent signing remains manual-only on exact reviewed release branch, with isolated build/sign jobs and pinned original certificate. Available connector cannot dispatch or verify environment settings; do not bypass protection. Owner approval and exact version floor verification required.
+- No permanent candidate signed, installed or accepted in this checkpoint. Retain original owner3004 and QA2266.
+
 # BETA-AUDIO-02.06C — Owner build acceptance
 
 Status: Android source QA and rules/design CI passed; full soundtrack packaging, owner signing and physical acceptance NOT confirmed.
