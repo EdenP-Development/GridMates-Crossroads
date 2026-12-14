@@ -22,6 +22,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -1945,6 +1946,14 @@ private fun CrossroadsApp(
                             ) {
                                 game.availableRoutes().forEach { route ->
                                     val choice = junction?.choices?.firstOrNull { it.to == route.id }
+                                    val routeInteraction = remember(route.id) {
+                                        androidx.compose.foundation.interaction.MutableInteractionSource()
+                                    }
+                                    val routePressed by routeInteraction.collectIsPressedAsState()
+                                    val routeScale by animateFloatAsState(
+                                        CrossroadsTabletopFeedback.scale(routePressed && turnReady),
+                                        tween(if (routePressed) 65 else 125), label = "route-card-contact"
+                                    )
                                     // A clickable Surface sizes to ALL text lines.
                                     // OutlinedButton's internal layout allowed the final
                                     // line of Cedar Bridge to paint over its lower border.
@@ -1953,19 +1962,23 @@ private fun CrossroadsApp(
                                             localAction(LanAction(LanActionType.ROUTE, route = route.id))
                                         },
                                         enabled = turnReady,
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp),
+                                        interactionSource = routeInteraction,
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)
+                                            .graphicsLayer { scaleX = routeScale; scaleY = routeScale },
                                         shape = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
-                                        color = TabletopMaterials.paper,
+                                        color = if (routePressed && turnReady) Color(0xFFE1D6B9)
+                                            else TabletopMaterials.paper,
                                         contentColor = Forest,
-                                        shadowElevation = 3.dp,
+                                        shadowElevation = if (routePressed) 1.dp else 5.dp,
                                         border = androidx.compose.foundation.BorderStroke(
-                                            2.dp, TabletopMaterials.brass
+                                            2.dp, if (routePressed && turnReady) Forest else TabletopMaterials.brass
                                         )
                                     ) {
-                                        Box(
+                                        Column(
                                             modifier = Modifier.fillMaxWidth().padding(
-                                                horizontal = 14.dp, vertical = 15.dp
-                                            )
+                                                horizontal = 14.dp, vertical = 13.dp
+                                            ),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             RouteChoiceSummary(
                                                 label = choice?.label ?: route.id,
@@ -1982,6 +1995,15 @@ private fun CrossroadsApp(
                                                 risk = choice?.risk,
                                                 distance = if (game.playtestRules) null else routeDistances[route.id]
                                             )
+                                            if (turnReady) {
+                                                Row(Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.End,
+                                                    verticalAlignment = Alignment.CenterVertically) {
+                                                    Text("Take this path  ›",
+                                                        color = Forest, fontWeight = FontWeight.Bold,
+                                                        style = MaterialTheme.typography.labelMedium)
+                                                }
+                                            }
                                         }
                                     }
                                 }
