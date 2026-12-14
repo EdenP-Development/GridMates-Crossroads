@@ -60,7 +60,7 @@ private fun tabletopInkShadow(light: Boolean): Shadow =
     Shadow(if (light) Color(0xFF203526) else Color(0x99FFF5DA), Offset(0f, 1f), 2f)
 
 internal object CrossroadsTabletopFeedback {
-    const val PRESSED_SCALE = 0.955f
+    const val PRESSED_SCALE = 0.975f
     const val REST_SCALE = 1f
     fun scale(pressed: Boolean): Float = if (pressed) PRESSED_SCALE else REST_SCALE
 }
