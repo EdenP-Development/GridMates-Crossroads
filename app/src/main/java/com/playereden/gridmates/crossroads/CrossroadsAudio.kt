@@ -150,6 +150,12 @@ internal object WoodlandMusic {
     }
 }
 
+/** Playback intent is independent of decoder readiness and audible state. */
+internal object CrossroadsPlaybackGate {
+    fun mayPlay(foreground: Boolean, focused: Boolean, volume: Float, paused: Boolean): Boolean =
+        foreground && focused && volume > 0f && !paused
+}
+
 /** Activity-scoped, bounded SoundPool; never plays without foreground and audio focus. */
 internal class CrossroadsAudio(context: Context) : AutoCloseable {
     private val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -352,7 +358,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
             player.volume = musicVolume
             // playWhenReady is intent, unlike isPlaying which becomes false during buffering.
             // Always revoke intent on pause/focus loss, even if not currently audible.
-            player.playWhenReady = foreground && focused && musicVolume > 0f && !userPaused
+            player.playWhenReady = CrossroadsPlaybackGate.mayPlay(foreground, focused, musicVolume, userPaused)
         }.onFailure { musicFailed = true; releaseMusic(); reconcileFocus() }
         publishMusicState()
     }
