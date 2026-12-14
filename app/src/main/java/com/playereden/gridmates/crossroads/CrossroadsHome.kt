@@ -412,21 +412,20 @@ internal fun CrossroadsHomeScreen(
         // reachable but no longer make its first screen a long settings form.
         HomeSectionHeading("More ways to play")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { showGuide = true },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
-                Text("How to play", textAlign = TextAlign.Center)
-            }
-            OutlinedButton(onClick = { showExtraOptions = !showExtraOptions },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
-                Text(if (showExtraOptions) "Hide options" else "More options", textAlign = TextAlign.Center)
-            }
+            TabletopUtilityButton(
+                text = "How to play", onClick = { showGuide = true },
+                modifier = Modifier.weight(1f)
+            )
+            TabletopUtilityButton(
+                text = if (showExtraOptions) "Hide options" else "More options",
+                onClick = { showExtraOptions = !showExtraOptions },
+                modifier = Modifier.weight(1f)
+            )
         }
-        OutlinedButton(onClick = onAudioSettings,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text("Music Corner & sound", textAlign = TextAlign.Center)
-        }
+        TabletopUtilityButton(
+            text = "Music Corner & sound", onClick = onAudioSettings,
+            modifier = Modifier.fillMaxWidth()
+        )
         if (BuildConfig.DEBUG) {
         Text("Nearby · Two phones on the same Wi-Fi", style = MaterialTheme.typography.bodySmall,
             color = Muted)
@@ -543,8 +542,10 @@ internal fun CrossroadsHomeScreen(
         }
         }
         HomeSectionHeading("Local progress")
-        OutlinedButton(onClick = { showAbout = true },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("About & data") }
+        TabletopUtilityButton(
+            text = "About & data", onClick = { showAbout = true },
+            modifier = Modifier.fillMaxWidth()
+        )
         TabletopPanel(
             color = Color(0xFFEAE1CA),
             modifier = Modifier.fillMaxWidth(),
