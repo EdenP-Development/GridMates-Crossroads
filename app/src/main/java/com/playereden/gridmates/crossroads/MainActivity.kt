@@ -87,6 +87,36 @@ private enum class BoardCameraMode { FOLLOW, MANUAL }
 private enum class LanRole { OFFLINE, HOST, GUEST }
 private enum class LabRoll { STEADY, PUSH }
 
+private data class CrossroadsStartupSettings(
+    val boardLook: CrossroadsBoardLook,
+    val topDownBoardPreview: Boolean,
+    val fairFinishOptIn: Boolean,
+    val showBoardGestureHint: Boolean,
+    val speed: PresentationSpeed,
+    val sfxVolume: Float,
+    val musicVolume: Float,
+    val touchFeedback: Boolean,
+    val trailStyle: CrossroadsTrailStyle,
+    val woodlandPieces: Boolean,
+    val paintedMarkers: Boolean
+) {
+    companion object {
+        fun load(prefs: SharedPreferences) = CrossroadsStartupSettings(
+            boardLook = CrossroadsBoardLook.fromStored(prefs.getString("board_look_v1", null)),
+            topDownBoardPreview = BuildConfig.DEBUG && prefs.getBoolean("qa_overhead_board_v2", true),
+            fairFinishOptIn = prefs.getBoolean("lab_v5_equal_round_opt_in_v1", false),
+            showBoardGestureHint = !prefs.getBoolean("board_gesture_hint_seen_v1", false),
+            speed = runCatching { PresentationSpeed.valueOf(prefs.getString("match_pace_v1", "COZY") ?: "COZY") }.getOrDefault(PresentationSpeed.COZY),
+            sfxVolume = prefs.getFloat("audio_sfx_v1", .7f).coerceIn(0f, 1f),
+            musicVolume = prefs.getFloat("audio_music_v1", .35f).coerceIn(0f, 1f),
+            touchFeedback = prefs.getBoolean("feel_touch_feedback_v1", true),
+            trailStyle = runCatching { CrossroadsTrailStyle.valueOf(prefs.getString("qa_trail_style_v2", "ARTWORK") ?: "ARTWORK") }.getOrDefault(CrossroadsTrailStyle.ARTWORK),
+            woodlandPieces = prefs.getBoolean("qa_woodland_pieces_v1", true),
+            paintedMarkers = prefs.getBoolean("qa_painted_markers_v1", true)
+        )
+    }
+}
+
 private data class CrossroadsStartupData(
     val classic: BoardDefinition,
     val quick: BoardDefinition,
@@ -99,7 +129,8 @@ private data class CrossroadsStartupData(
     val recoveryStore: MatchRecoveryStore,
     val initialRecovery: MatchRecoveryStore.LoadResult,
     val completed: Int,
-    val wins: Int
+    val wins: Int,
+    val settings: CrossroadsStartupSettings
 )
 
 class MainActivity : ComponentActivity() {
@@ -145,7 +176,8 @@ class MainActivity : ComponentActivity() {
                                 val initialRecovery = recoveryStore.load()
                                 CrossroadsStartupData(classicBoard, quickBoard, longBoard, catalogue, regionalBoard,
                                     convergenceBoard, knownBoards, prefs, recoveryStore, initialRecovery,
-                                    prefs.getInt("completed", 0), prefs.getInt("wins", 0))
+                                    prefs.getInt("completed", 0), prefs.getInt("wins", 0),
+                                    CrossroadsStartupSettings.load(prefs))
                             }
                         }
                     }
@@ -214,14 +246,14 @@ private fun CrossroadsApp(
     // must never modify its route graph, seed, replay or old save compatibility.
     var boardLook by remember {
         mutableStateOf(
-            CrossroadsBoardLook.fromStored(prefs.getString("board_look_v1", null))
+            startup.settings.boardLook
         )
     }
     // VISUAL-84: QA-only A/B art perspective. An overhead board should be
     // judged next to the existing storybook landscapes before any replacement.
     // This is a local appearance preference, never a save or LAN rule.
     var topDownBoardPreview by remember {
-        mutableStateOf(BuildConfig.DEBUG && prefs.getBoolean("qa_overhead_board_v2", true))
+        mutableStateOf(startup.settings.topDownBoardPreview)
     }
     val recoveryStore = startup.recoveryStore
     // A restarted Activity gets its entire authoritative match from the saved
@@ -245,7 +277,7 @@ private fun CrossroadsApp(
     var fairFinishExperiment by remember {
         mutableStateOf(
             BuildConfig.DEBUG && (initialRecovery.match?.game?.board?.id?.endsWith(DecisionLab.V5_SUFFIX) == true ||
-                prefs.getBoolean("lab_v5_equal_round_opt_in_v1", false))
+                startup.settings.fairFinishOptIn)
         )
     }
     var activeMatchId by remember { mutableStateOf(initialRecovery.match?.matchId ?: "") }
@@ -372,18 +404,16 @@ private fun CrossroadsApp(
     var finishedElapsedSeconds by remember(game) { mutableLongStateOf(0L) }
     var confirmExit by remember(game) { mutableStateOf(false) }
     var inspectBoard by remember(game) { mutableStateOf(false) }
-    var showBoardGestureHint by remember { mutableStateOf(!prefs.getBoolean("board_gesture_hint_seen_v1", false)) }
+    var showBoardGestureHint by remember { mutableStateOf(startup.settings.showBoardGestureHint) }
     var rollingDie by remember(game) { mutableStateOf(false) }
     var queuedLabRoll by remember(game) { mutableStateOf<LabRoll?>(null) }
     var speed by remember {
         mutableStateOf(
-            runCatching {
-                PresentationSpeed.valueOf(prefs.getString("match_pace_v1", "COZY") ?: "COZY")
-            }.getOrDefault(PresentationSpeed.COZY)
+            startup.settings.speed
         )
     }
     val audio = remember(context) { CrossroadsAudio(context.applicationContext) }
-    var sfxVolume by remember { mutableFloatStateOf(prefs.getFloat("audio_sfx_v1", .7f).coerceIn(0f, 1f)) }
+    var sfxVolume by remember { mutableFloatStateOf(startup.settings.sfxVolume) }
     var showAudioSettings by remember { mutableStateOf(false) }
     DisposableEffect(audio) { onDispose { audio.close() } }
     // Preparation may happen beneath branding; neither music nor effects may
@@ -398,11 +428,11 @@ private fun CrossroadsApp(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    var musicVolume by remember { mutableFloatStateOf(prefs.getFloat("audio_music_v1", .35f).coerceIn(0f, 1f)) }
+    var musicVolume by remember { mutableFloatStateOf(startup.settings.musicVolume) }
     LaunchedEffect(audio, sfxVolume, musicVolume) { audio.setVolumes(sfxVolume, musicVolume) }
     val haptics = LocalHapticFeedback.current
     var touchFeedback by remember {
-        mutableStateOf(prefs.getBoolean("feel_touch_feedback_v1", true))
+        mutableStateOf(startup.settings.touchFeedback)
     }
     if (showAudioSettings) {
         val musicState = audio.musicState
@@ -536,20 +566,16 @@ private fun CrossroadsApp(
     // Allows a same-board/same-art comparison of illustrated route treatments.
     var trailStyle by remember {
         mutableStateOf(
-            runCatching {
-                CrossroadsTrailStyle.valueOf(
-                    prefs.getString("qa_trail_style_v2", "ARTWORK") ?: "ARTWORK"
-                )
-            }.getOrDefault(CrossroadsTrailStyle.ARTWORK)
+            startup.settings.trailStyle
         )
     }
     // QA-only art preference, never included in checkpoint or LAN protocol.
     var woodlandPieces by remember {
-        mutableStateOf(prefs.getBoolean("qa_woodland_pieces_v1", true))
+        mutableStateOf(startup.settings.woodlandPieces)
     }
     // Cosmetic QA-only comparison; never included in authoritative match saves.
     var paintedMarkers by remember {
-        mutableStateOf(prefs.getBoolean("qa_painted_markers_v1", true))
+        mutableStateOf(startup.settings.paintedMarkers)
     }
     var transitionDelay by remember(game) { mutableLongStateOf(0L) }
     var turnReady by remember(game) { mutableStateOf(true) }
