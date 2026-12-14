@@ -181,6 +181,14 @@ jobs:
               dest = evidence / "packaged-notices" / name
               dest.parent.mkdir(parents=True, exist_ok=True)
               dest.write_bytes(data)
+          supplement = pathlib.Path("app/src/release/assets/third-party-upstream/LICENSES.txt").read_bytes()
+          with zipfile.ZipFile("app/build/outputs/apk/release/app-release-unsigned.apk") as apk:
+              name = "assets/third-party-upstream/LICENSES.txt"
+              assert apk.namelist().count(name) == 1, "Missing or duplicate upstream license supplement"
+              assert apk.read(name) == supplement, "Upstream license supplement mismatch"
+          (evidence / "upstream-license-supplement.txt").write_bytes(supplement)
+          (evidence / "upstream-license-supplement.sha256").write_text(hashlib.sha256(supplement).hexdigest() + "\n")
+          print("Verified upstream license supplement inside public APK.")
           print(f"Verified {len(actual)} packaged notice files; {len(missing)} artifact entries require upstream review.")
           PY
           cp /tmp/crossroads-release-permissions.txt build/release-evidence/public-permissions.txt
