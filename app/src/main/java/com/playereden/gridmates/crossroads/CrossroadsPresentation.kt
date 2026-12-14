@@ -250,6 +250,23 @@ internal object CrossroadsCameraPreset {
  * Coordinates are pixels in the untransformed board canvas.
  */
 internal object CrossroadsPiecePlacement {
+    /** Move the entire display cluster inward together, preserving seat spacing.
+     * Never modifies authored nodes, movement history, or route hit targets. */
+    fun edgeShift(anchor: Offset, count: Int, scale: Float, width: Float, height: Float): Offset {
+        if (width <= 0f || height <= 0f || count !in 1..4 || scale <= 0f) return Offset.Zero
+        val offsets = (0 until count).map { offset(it, count, scale) }
+        val margin = 24f * scale
+        fun shift(origin: Float, minOffset: Float, maxOffset: Float, extent: Float): Float {
+            val low = margin - minOffset
+            val high = extent - margin - maxOffset
+            return if (low <= high) origin.coerceIn(low, high) - origin else 0f
+        }
+        return Offset(
+            shift(anchor.x, offsets.minOf { it.x }, offsets.maxOf { it.x }, width),
+            shift(anchor.y, offsets.minOf { it.y }, offsets.maxOf { it.y }, height)
+        )
+    }
+
     fun offset(rank: Int, count: Int, scale: Float): Offset {
         require(count in 1..4 && rank in 0 until count)
         val spread = 20f * scale
