@@ -2866,6 +2866,32 @@ private fun BoardCanvas(
             if (!useOverheadArtwork && boardLook == CrossroadsBoardLook.ILLUSTRATED) {
                 drawWoodlandGroundcover(groundcover, left, top, drawWidth, drawHeight)
             }
+            // Shared warm light and quiet edge shading unify both generated
+            // backplates and procedural scenery. Apply beneath gameplay ink:
+            // tokens, route cues, and landing colors retain full contrast.
+            if (boardLook == CrossroadsBoardLook.ILLUSTRATED && drawWidth > 0f && drawHeight > 0f) {
+                val origin = Offset(left, top)
+                val extent = androidx.compose.ui.geometry.Size(drawWidth, drawHeight)
+                drawRect(
+                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                        colors = listOf(Color(0xFFFFE6B1).copy(alpha = .12f),
+                            Color.Transparent, Color(0xFF263C2B).copy(alpha = .13f)),
+                        start = origin,
+                        end = Offset(left + drawWidth, top + drawHeight)
+                    ), topLeft = origin, size = extent
+                )
+                drawRect(
+                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                        colorStops = arrayOf(
+                            0f to Color.Transparent,
+                            .68f to Color.Transparent,
+                            1f to Color(0xFF293522).copy(alpha = .16f)
+                        ),
+                        center = Offset(left + drawWidth * .5f, top + drawHeight * .5f),
+                        radius = kotlin.math.sqrt(drawWidth * drawWidth + drawHeight * drawHeight) * .5f
+                    ), topLeft = origin, size = extent
+                )
+            }
             // Region names make the fixed course easier to learn between matches.
             drawIntoCanvas { canvas ->
                 val labelPaint = android.graphics.Paint().apply {
