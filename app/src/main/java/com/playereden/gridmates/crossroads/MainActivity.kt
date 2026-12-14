@@ -1591,6 +1591,18 @@ private fun CrossroadsApp(
                     val currentName = displaySeatName(state.playerIndex)
                     val trackedName = displaySeatName(cameraTrackIndex.coerceIn(state.players.indices))
                     val myAction = localIsCurrentSeat && !state.players[state.playerIndex].isBot
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Color(0xFFECE2CA),
+                        shape = MaterialTheme.shapes.medium,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp, PlayerColors[
+                                (if (!turnReady) cameraTrackIndex else state.playerIndex)
+                                    .coerceIn(state.players.indices)
+                            ]
+                        ),
+                        shadowElevation = 2.dp
+                    ) {
                     GameHudTurnStrip(
                         title = if (state.phase == Phase.FINISHED && !turnReady)
                             "Approaching the finish…"
@@ -1616,8 +1628,9 @@ private fun CrossroadsApp(
                         detailsExpanded = showTurnDetails,
                         onToggleDetails = if (state.phase != Phase.FINISHED && (myAction || showTurnDetails))
                             ({ showTurnDetails = !showTurnDetails }) else null,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)
                     )
+                    }
                     if (recoveryWarning != null) {
                         Text(recoveryWarning!!, color = Color(0xFF955B33),
                             style = MaterialTheme.typography.labelSmall)
@@ -1681,17 +1694,24 @@ private fun CrossroadsApp(
                     // The settled die overlay and journal preserve the roll feedback.
                     if (die != null && state.phase != Phase.FINISHED &&
                         state.remainingSteps > 0) {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = Color(0xFFE5E8D2),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB1B99A))
+                        ) {
                         Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            DieFace(die, modifier = Modifier.size(25.dp))
+                            DieFace(die, modifier = Modifier.size(28.dp))
                             Text(
                                 "${state.remainingSteps} ${if (state.remainingSteps == 1) "step" else "steps"} to move",
                                 color = Forest,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.labelMedium
                             )
+                        }
                         }
                     }
                     // Expandable information takes only spare height. Primary
@@ -1734,7 +1754,8 @@ private fun CrossroadsApp(
                         }
                     }
                     if (state.phase == Phase.FINISHED && !turnReady) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Forest,
+                            trackColor = Color(0xFFD8C9A6))
                     } else if (state.phase == Phase.FINISHED) {
                         TabletopPrimaryActionButton(
                             text = "SEE RACE RESULTS",
@@ -1752,11 +1773,13 @@ private fun CrossroadsApp(
                             color = Bark, style = MaterialTheme.typography.bodySmall
                         )
                     } else if (!turnReady && !rollingDie) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Forest,
+                            trackColor = Color(0xFFD8C9A6))
                         Text("Following the traveler…",
                             color = Bark, style = MaterialTheme.typography.labelMedium)
                     } else if (!myAction) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Forest,
+                            trackColor = Color(0xFFD8C9A6))
                         Text("Watching $currentName play…",
                             color = Bark, style = MaterialTheme.typography.labelMedium)
                     } else {
