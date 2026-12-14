@@ -1,5 +1,6 @@
 package com.playereden.gridmates.crossroads
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -92,7 +93,13 @@ private data class CrossroadsStartupData(
     val long: BoardDefinition,
     val catalogue: EventCatalogue,
     val regional: BoardDefinition?,
-    val convergence: BoardDefinition?
+    val convergence: BoardDefinition?,
+    val knownBoards: Map<String, BoardDefinition>,
+    val prefs: SharedPreferences,
+    val recoveryStore: MatchRecoveryStore,
+    val initialRecovery: MatchRecoveryStore.LoadResult,
+    val completed: Int,
+    val wins: Int
 )
 
 class MainActivity : ComponentActivity() {
@@ -125,7 +132,20 @@ class MainActivity : ComponentActivity() {
                                 val convergenceBoard = if (BuildConfig.DEBUG) GameData.board(assets.open("woodland_woven_convergence_v02.json").bufferedReader().use { it.readText() }) else null
                                 val catalogue = GameData.events(assets.open("events/woven_events_v02.json").bufferedReader().use { it.readText() })
                                 require(listOf(classicBoard.id, quickBoard.id, longBoard.id).distinct().size == 3)
-                                CrossroadsStartupData(classicBoard, quickBoard, longBoard, catalogue, regionalBoard, convergenceBoard)
+                                val knownBoards = run {
+                                val original = listOfNotNull(classicBoard, quickBoard, longBoard, regionalBoard)
+                                (if (!BuildConfig.DEBUG) original else original + original.map(DecisionLab::variant) +
+                                    original.map(DecisionLab::variantV2) +
+                                    original.map(DecisionLab::variantV3) +
+                                    original.map(DecisionLab::variantV4) +
+                                    original.map(DecisionLab::variantV5) + listOfNotNull(convergenceBoard, convergenceBoard?.let(DecisionLab::variantV5))).associateBy { it.id }
+                                }
+                                val prefs = getSharedPreferences("crossroads_qa_profile_v1", 0)
+                                val recoveryStore = MatchRecoveryStore(prefs, classicBoard, catalogue, knownBoards)
+                                val initialRecovery = recoveryStore.load()
+                                CrossroadsStartupData(classicBoard, quickBoard, longBoard, catalogue, regionalBoard,
+                                    convergenceBoard, knownBoards, prefs, recoveryStore, initialRecovery,
+                                    prefs.getInt("completed", 0), prefs.getInt("wins", 0))
                             }
                         }
                     }
@@ -133,7 +153,7 @@ class MainActivity : ComponentActivity() {
                     val data = result?.getOrNull()
                     when {
                         data != null -> CrossroadsApp(data.classic, data.quick, data.long, data.catalogue,
-                            data.regional, data.convergence, brandingFinished)
+                            data.regional, data.convergence, brandingFinished, data)
                         else -> Box(Modifier.fillMaxSize().background(Cream).padding(24.dp),
                             contentAlignment = Alignment.Center) {
                             if (brandingFinished) {
@@ -143,7 +163,7 @@ class MainActivity : ComponentActivity() {
                                         CircularProgressIndicator()
                                         Text("Preparing your journey…")
                                     } else {
-                                        Text("Crossroads couldn't prepare its game boards.", style = MaterialTheme.typography.titleMedium)
+                                        Text("Crossroads couldn't prepare your journey.", style = MaterialTheme.typography.titleMedium)
                                         Text("Your saved progress has not been changed. Close and reopen the game to try again.")
                                     }
                                 }
@@ -164,16 +184,10 @@ private fun CrossroadsApp(
     catalogue: EventCatalogue,
     regionalBoard: BoardDefinition? = null,
     convergenceBoard: BoardDefinition? = null,
-    brandingFinished: Boolean
+    brandingFinished: Boolean,
+    startup: CrossroadsStartupData
 ) {
-    val knownBoards = remember(classicBoard, quickBoard, longBoard, regionalBoard, convergenceBoard) {
-        val original = listOfNotNull(classicBoard, quickBoard, longBoard, regionalBoard)
-        (if (!BuildConfig.DEBUG) original else original + original.map(DecisionLab::variant) +
-            original.map(DecisionLab::variantV2) +
-            original.map(DecisionLab::variantV3) +
-            original.map(DecisionLab::variantV4) +
-            original.map(DecisionLab::variantV5) + listOfNotNull(convergenceBoard, convergenceBoard?.let(DecisionLab::variantV5))).associateBy { it.id }
-    }
+    val knownBoards = startup.knownBoards
     val context = LocalContext.current
     // Crossroads runs inside its own ComponentActivity. Explicitly observe the
     // Activity lifecycle so no AI move happens while the app is paused.
@@ -195,7 +209,7 @@ private fun CrossroadsApp(
     }
     // Preserve this long-standing preference filename for QA install-over updates.
     // Changing it would strand existing local wins and match checkpoints.
-    val prefs = remember { context.getSharedPreferences("crossroads_qa_profile_v1", 0) }
+    val prefs = startup.prefs
     // Stored separately from checkpoint state. Changing a board's appearance
     // must never modify its route graph, seed, replay or old save compatibility.
     var boardLook by remember {
@@ -209,14 +223,12 @@ private fun CrossroadsApp(
     var topDownBoardPreview by remember {
         mutableStateOf(BuildConfig.DEBUG && prefs.getBoolean("qa_overhead_board_v2", true))
     }
-    val recoveryStore = remember(prefs, classicBoard, quickBoard, longBoard, catalogue) {
-        MatchRecoveryStore(prefs, classicBoard, catalogue, knownBoards)
-    }
+    val recoveryStore = startup.recoveryStore
     // A restarted Activity gets its entire authoritative match from the saved
     // seed + accepted actions; incompatible/corrupt saves never half-restore.
-    val initialRecovery = remember(recoveryStore) { recoveryStore.load() }
-    var matches by remember { mutableIntStateOf(prefs.getInt("completed", 0)) }
-    var wins by remember { mutableIntStateOf(prefs.getInt("wins", 0)) }
+    val initialRecovery = startup.initialRecovery
+    var matches by remember { mutableIntStateOf(startup.completed) }
+    var wins by remember { mutableIntStateOf(startup.wins) }
     var session by remember { mutableStateOf(initialRecovery.match?.game) }
     // The course is player-selected for a new offline race, but an existing
     // checkpoint always determines its own original board.
