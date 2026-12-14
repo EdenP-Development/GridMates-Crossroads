@@ -268,12 +268,23 @@ internal fun DrawScope.drawOverheadWoodlandPrint(
         cubicTo(p.x, p.y, q.x, q.y, end.x, end.y)
     }
     clipRect(left, top, left + width, top + height) {
-    drawPath(stream, color = Color(0xFF5D8A85).copy(alpha = .49f),
+    // Soft vegetation shoulder, exposed earth bank, then the water itself.
+    // Keep the existing stream centreline and water width used by bridge layout.
+    drawPath(stream, color = Color(0xFF668553).copy(alpha = .24f),
+        style = Stroke(width = u * 8.2f, cap = StrokeCap.Round))
+    drawPath(stream, color = Color(0xFFAA966D).copy(alpha = .48f),
+        style = Stroke(width = u * 6.5f, cap = StrokeCap.Round))
+    drawPath(stream, color = Color(0xFF426C64).copy(alpha = .69f),
         style = Stroke(width = u * 5.9f, cap = StrokeCap.Round))
-    drawPath(stream, color = Color(0xFF93BAB0).copy(alpha = .91f),
+    drawPath(stream, brush = androidx.compose.ui.graphics.Brush.linearGradient(
+        colors = listOf(Color(0xFFB0D1BC), Color(0xFF79AEA5), Color(0xFF679A96)),
+        start = at(.60f, 0f), end = at(.88f, 1f)),
         style = Stroke(width = u * 4.4f, cap = StrokeCap.Round))
-    drawPath(stream, color = Color(0xFFC4D9BC).copy(alpha = .65f),
-        style = Stroke(width = u * 1.0f, cap = StrokeCap.Round))
+    // Quiet broken reflections read as water, not a second playable trail.
+    drawPath(stream, color = Color(0xFFE5E8C9).copy(alpha = .36f),
+        style = Stroke(width = u * .48f, cap = StrokeCap.Round,
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                floatArrayOf(u * 1.9f, u * 3.6f), u * .7f)))
 
     }
 
@@ -290,9 +301,14 @@ internal fun DrawScope.drawOverheadWoodlandPrint(
         val start = middle - along * (layout.before * scale)
         val end = middle + along * (layout.after * scale)
         val deckWidth = u * layout.widthUnits
-        drawLine(Color(0xFF453C2D).copy(alpha = .28f),
-            start + Offset(0f, u * .28f), end + Offset(0f, u * .28f),
-            strokeWidth = deckWidth + u * .3f, cap = StrokeCap.Butt)
+        // Abutments remain inside the real edge. A broad contact shadow
+        // joins the timber deck to the banks rather than floating on water.
+        drawLine(Color(0xFF453C2D).copy(alpha = .22f),
+            start + Offset(u * .12f, u * .35f), end + Offset(u * .12f, u * .35f),
+            strokeWidth = deckWidth + u * .75f, cap = StrokeCap.Round)
+        drawLine(Color(0xFF453C2D).copy(alpha = .38f),
+            start + Offset(0f, u * .24f), end + Offset(0f, u * .24f),
+            strokeWidth = deckWidth + u * .22f, cap = StrokeCap.Butt)
         drawLine(Color(0xFF816044), start, end,
             strokeWidth = deckWidth, cap = StrokeCap.Butt)
         drawLine(Color(0xFFD6B481), start, end,
@@ -307,6 +323,10 @@ internal fun DrawScope.drawOverheadWoodlandPrint(
             val rail = normal * (side * deckWidth * .46f)
             drawLine(Color(0xFF62472F), start + rail, end + rail,
                 strokeWidth = u * .32f, cap = StrokeCap.Butt)
+            drawLine(Color(0xFFF0D3A0).copy(alpha = .65f),
+                start + rail - Offset(0f, u * .07f),
+                end + rail - Offset(0f, u * .07f),
+                strokeWidth = u * .10f, cap = StrokeCap.Butt)
         }
     }
 
