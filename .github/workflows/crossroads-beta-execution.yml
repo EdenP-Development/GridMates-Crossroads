@@ -8,7 +8,7 @@ permissions:
 jobs:
   build:
     if: >-
-      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == 'b5702f10405ac4c852dd5a4572ee589e7c8ff788' && github.event.head_commit.message == 'Sign reviewed Crossroads tabletop refinement candidate' && github.run_attempt == 1
+      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == '4a28f68ca34e27496a93cb3c05d7dec6f42a952e' && github.event.head_commit.message == 'Sign reviewed Crossroads integrated audio candidate' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 35
     outputs:
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8685bf1a3f99e4b7ac21088f6fbc6347f793cdb9
+          ref: eecea8e292c22425245fe6e8c1a62e79bec27abf
           persist-credentials: false
       - name: Verify and import original artwork if candidate archives are present
         shell: bash
@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]
           code=$((3000 + GITHUB_RUN_NUMBER))
-          (( code > 3003 ))
+          (( code > 3004 ))
           echo "beta_code=$code" >> "$GITHUB_OUTPUT"
           sdkmanager_bin="$(command -v sdkmanager || true)"
           if [[ -z "$sdkmanager_bin" && -n "${ANDROID_HOME:-}" ]]; then
@@ -67,9 +67,12 @@ jobs:
           [[ -n "$sdkmanager_bin" ]] || { echo "Android SDK cmdline tools unavailable"; exit 1; }
           "$sdkmanager_bin" 'platforms;android-35' 'build-tools;35.0.0'
           python3 scripts/check_release_surface.py
-          gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleRelease "-PcrossroadsQaVersionCode=$code" --console=plain
+          python3 tools/prepare_tabletop_soundtrack.py
+          gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleRelease "-PcrossroadsQaVersionCode=$code" "-PcrossroadsSoundtrackZip=$PWD/build/tabletop-transfer/runtime.zip" --console=plain
           unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$unsigned"
+          python3 tools/check_soundtrack_apk.py "$unsigned"
+          unzip -p "$unsigned" assets/third-party-upstream/LICENSES.txt | cmp - app/src/release/assets/third-party-upstream/LICENSES.txt
           unzip -p "$unsigned" assets/branding/startup/v1/spudacus.png | sha256sum -c <(echo "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  -")
           unzip -p "$unsigned" assets/branding/startup/v1/gridmates.png | sha256sum -c <(echo "eef6d631cac0b9523f7e0dbebac229f9a2458d36fe2e73e111d251704d9ff292  -")
           tools="$ANDROID_HOME/build-tools/35.0.0"
@@ -96,13 +99,13 @@ jobs:
   sign:
     needs: build
     if: >-
-      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == 'b5702f10405ac4c852dd5a4572ee589e7c8ff788' && github.event.head_commit.message == 'Sign reviewed Crossroads tabletop refinement candidate' && github.run_attempt == 1
+      github.event_name == 'push' && github.repository == 'EdenP-Development/GridMates-Crossroads' && github.ref == 'refs/heads/release/beta-1-signing-execution' && github.event.before == '4a28f68ca34e27496a93cb3c05d7dec6f42a952e' && github.event.head_commit.message == 'Sign reviewed Crossroads integrated audio candidate' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       BETA_CODE: ${{ needs.build.outputs.beta_code }}
       UNSIGNED_SHA: ${{ needs.build.outputs.unsigned_sha }}
-      REVIEWED_SOURCE: 8685bf1a3f99e4b7ac21088f6fbc6347f793cdb9
+      REVIEWED_SOURCE: eecea8e292c22425245fe6e8c1a62e79bec27abf
     steps:
       - uses: actions/setup-java@v4
         with:
@@ -128,7 +131,7 @@ jobs:
           set -euo pipefail
           [[ "$UNSIGNED_SHA" =~ ^[a-f0-9]{64}$ ]]
           [[ "$BETA_CODE" =~ ^[0-9]+$ ]]
-          (( BETA_CODE > 3003 ))
+          (( BETA_CODE > 3004 ))
           unsigned=unsigned-input/app-release-unsigned.apk
           test -f "$unsigned" && test ! -L "$unsigned"
           echo "$UNSIGNED_SHA  $unsigned" | sha256sum -c -
@@ -174,11 +177,21 @@ jobs:
           "$tools/zipalign" -c -p 4 "$apk"
 
           python3 - <<'PY'
-          import hashlib,json,os,pathlib
+          import hashlib,json,os,pathlib,zipfile
           p=next(pathlib.Path("beta-output").glob("*.apk"))
+          with zipfile.ZipFile("unsigned-input/app-release-unsigned.apk") as unsigned, zipfile.ZipFile(p) as signed:
+              prefixes=("assets/soundtrack/", "assets/third-party-notices/", "assets/third-party-upstream/")
+              def selected(z):
+                  names=[n for n in z.namelist() if n.startswith(prefixes) and not n.endswith("/")]
+                  assert len(names)==len(set(names))
+                  return {n:hashlib.sha256(z.read(n)).hexdigest() for n in names}
+              before=selected(unsigned)
+              assert before==selected(signed), "Signed asset integrity mismatch"
+              assert sum(n.startswith(prefixes[0]) for n in before)==6
+              assert "assets/third-party-upstream/LICENSES.txt" in before
           digest=hashlib.sha256(p.read_bytes()).hexdigest()
           p.with_suffix(".apk.sha256").write_text(digest+"  "+p.name+"\n")
-          pathlib.Path("beta-output/receipt.json").write_text(json.dumps(dict(channel="itch-beta-candidate",application_id="com.playereden.gridmates.crossroads",version_code=int(os.environ["BETA_CODE"]),version_name="0.1.0",signer_cert_sha256=os.environ["EXPECTED_CERT_SHA256"],apk_sha256=digest,unsigned_sha256=os.environ["UNSIGNED_SHA"],source_commit=os.environ["REVIEWED_SOURCE"],workflow_commit=os.environ["GITHUB_SHA"],owner_accepted=False,install_over_tested=False),indent=2)+"\n")
+          pathlib.Path("beta-output/receipt.json").write_text(json.dumps(dict(channel="itch-beta-candidate",application_id="com.playereden.gridmates.crossroads",version_code=int(os.environ["BETA_CODE"]),version_name="0.1.0",signer_cert_sha256=os.environ["EXPECTED_CERT_SHA256"],apk_sha256=digest,unsigned_sha256=os.environ["UNSIGNED_SHA"],source_commit=os.environ["REVIEWED_SOURCE"],workflow_commit=os.environ["GITHUB_SHA"],soundtrack_verified=True,notice_bytes_preserved=True,owner_accepted=False,install_over_tested=False),indent=2)+"\n")
           PY
       - uses: actions/upload-artifact@v4
         with:
