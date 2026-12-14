@@ -127,12 +127,11 @@ internal fun TabletopSeatPlate(
         modifier = modifier.semantics(mergeDescendants = true) {
             contentDescription = TabletopMaterials.label(seatIndex, accessibleName, status, shielded)
         },
-        color = if (active) Color(0xFF4B6046) else Color(0xFF3D3529),
+        color = if (active) Color(0xFF4A674D) else Color(0xFF302D26),
         contentColor = Color(0xFFFFF1D5),
-        shape = RoundedCornerShape(13.dp),
-        border = BorderStroke(if (active) 1.8.dp else 1.dp,
-            if (active) Color(0xFFF0D99F) else Color(0xFF937954)),
-        shadowElevation = if (active) 4.dp else 1.dp
+        shape = RoundedCornerShape(10.dp),
+        border = if (active) BorderStroke(1.5.dp, Color(0xFFE6CC8E)) else null,
+        shadowElevation = if (active) 3.dp else 0.dp
     ) {
         val pawn: @Composable () -> Unit = {
             Box(contentAlignment = Alignment.Center) {
@@ -143,9 +142,13 @@ internal fun TabletopSeatPlate(
                         center = c + Offset(0f, 2.dp.toPx()))
                     drawCircle(TabletopMaterials.brass, radius * 1.13f, center = c)
                     drawCircle(Color(0xFFFFF3D7), radius * 0.99f, center = c)
-                    drawCircle(seatColor, radius * 0.84f, center = c)
-                    drawCircle(Color.White.copy(alpha = 0.24f),
-                        radius * 0.29f, center = c - Offset(radius * 0.26f, radius * 0.28f))
+                    drawCircle(Brush.radialGradient(
+                        colors = listOf(seatColor.copy(alpha = 1f), seatColor, Color(0xFF282820)),
+                        center = c - Offset(radius * .28f, radius * .30f),
+                        radius = radius * 1.65f
+                    ), radius * .84f, center = c)
+                    drawCircle(Color.White.copy(alpha = .23f),
+                        radius * .22f, center = c - Offset(radius * .27f, radius * .30f))
                 }
                 Text((seatIndex + 1).toString(), color = Color.White,
                     fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -162,7 +165,7 @@ internal fun TabletopSeatPlate(
                     pawn()
                     if (shielded) Text("◆", color = Color(0xFFF6D48D), fontSize = 10.sp)
                 }
-                Text(name, fontSize = 12.sp, maxLines = 2,
+                Text(name, fontSize = 13.sp, maxLines = 2,
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     color = Color(0xFFFFF0D4))
@@ -178,7 +181,7 @@ internal fun TabletopSeatPlate(
             Spacer(Modifier.width(4.dp))
             Text(name, modifier = Modifier.weight(1f, fill = false),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
-                fontSize = 12.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                 color = Color(0xFFFFF0D4))
             if (shielded) {
                 Spacer(Modifier.width(2.dp))
