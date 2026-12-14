@@ -5,6 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.playereden.crossroads.core.BotOpponentConfigurationV1
 import com.playereden.crossroads.core.BotPersonalityV1
 import com.playereden.crossroads.core.BotDifficultyPreviewV1
@@ -152,7 +156,7 @@ private fun HomeSectionHeading(label: String) {
 /** Course artwork is a decorative preview, not a second navigable board. */
 @Composable
 private fun HomeCourseCard(id: String, label: String, selected: Boolean,
-    onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+    onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, featured: Boolean = false) {
     val art = rememberOptionalCrossroadsArt(CrossroadsArtCatalog.backplate(id))
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -173,7 +177,7 @@ private fun HomeCourseCard(id: String, label: String, selected: Boolean,
         shadowElevation = if (pressed) 1.dp else if (selected) 5.dp else 2.dp
     ) {
         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(if (compact) 44.dp else 40.dp)
+            Box(Modifier.fillMaxWidth().height(if (featured) 112.dp else if (compact) 44.dp else 40.dp)
                 .clip(MaterialTheme.shapes.small)) {
                 if (art != null) {
                     Image(art, contentDescription = null, modifier = Modifier.fillMaxSize(),
@@ -198,6 +202,53 @@ private fun HomeCourseCard(id: String, label: String, selected: Boolean,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 textAlign = TextAlign.Center)
         }
+    }
+}
+
+/** Browsing a card never silently changes the race configuration. */
+@Composable
+private fun HomeCourseCarousel(
+    courses: List<Pair<String, String>>,
+    selectedCourseId: String,
+    onCourseChange: (String) -> Unit
+) {
+    val initial = courses.indexOfFirst { it.first == selectedCourseId }.coerceAtLeast(0)
+    val pager = rememberPagerState(initialPage = initial) { courses.size }
+    val scope = rememberCoroutineScope()
+    val page = pager.currentPage.coerceIn(courses.indices)
+    val (id, label) = courses[page]
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            pageSpacing = 8.dp
+        ) { index ->
+            val (courseId, courseLabel) = courses[index]
+            HomeCourseCard(courseId, courseLabel, selectedCourseId == courseId,
+                onClick = { onCourseChange(courseId) },
+                modifier = Modifier.fillMaxWidth(), featured = true)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TabletopUtilityButton("‹", {
+                scope.launch { pager.animateScrollToPage((page - 1).coerceAtLeast(0)) }
+            }, Modifier.width(48.dp))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${page + 1} / ${courses.size} · $label",
+                    color = Ink, style = MaterialTheme.typography.labelMedium)
+                Text(CrossroadsCourse.title(id), color = Muted,
+                    style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            }
+            TabletopUtilityButton("›", {
+                scope.launch { pager.animateScrollToPage((page + 1).coerceAtMost(courses.lastIndex)) }
+            }, Modifier.width(48.dp))
+        }
+        TabletopUtilityButton(
+            text = if (id == selectedCourseId) "$label · Selected" else "Choose $label",
+            onClick = { onCourseChange(id) }, modifier = Modifier.fillMaxWidth(),
+            dark = id == selectedCourseId
+        )
     }
 }
 
@@ -238,6 +289,7 @@ internal fun CrossroadsHomeScreen(
     // remain available in an explicit, accessible options section.
     var showExtraOptions by remember { mutableStateOf(false) }
     var showQaCourses by remember { mutableStateOf(false) }
+    var swipeCourses by rememberSaveable { mutableStateOf(false) }
     // Materials' default inactive switch is lavender; make BOTH experimental
     // controls use the same woodland palette at every on/off state.
     val woodlandSwitchColors = SwitchDefaults.colors(
@@ -350,6 +402,10 @@ internal fun CrossroadsHomeScreen(
             }
         }
         HomeSectionHeading("Choose your course")
+        TabletopUtilityButton(
+            text = if (swipeCourses) "View compact cards" else "Browse swipeable cards",
+            onClick = { swipeCourses = !swipeCourses }, modifier = Modifier.fillMaxWidth()
+        )
         // Preserve the familiar three-card row at ordinary text sizes.
         // Give each course a full-width target when text would crowd the row.
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -359,7 +415,9 @@ internal fun CrossroadsHomeScreen(
                 CrossroadsCourse.CLASSIC_ID to "Classic",
                 CrossroadsCourse.LONG_ID to "Long"
             )
-            if (maxWidth.value / fontScale < 228f) {
+            if (swipeCourses) {
+                HomeCourseCarousel(courses, selectedCourseId, onCourseChange)
+            } else if (maxWidth.value / fontScale < 228f) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     courses.forEach { (id, label) ->
                         HomeCourseCard(
