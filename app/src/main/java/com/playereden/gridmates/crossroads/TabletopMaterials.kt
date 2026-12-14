@@ -255,17 +255,11 @@ internal fun TabletopActionTray(
 ) {
     Surface(
         modifier = modifier,
-        color = TabletopMaterials.walnut,
-        shape = RoundedCornerShape(17.dp),
-        border = BorderStroke(1.5.dp, TabletopMaterials.brass),
+        color = TabletopMaterials.paper,
+        shape = RoundedCornerShape(15.dp),
+        border = BorderStroke(1.dp, TabletopMaterials.brass),
         shadowElevation = 6.dp
     ) {
-        Surface(
-            modifier = Modifier.padding(2.dp),
-            color = TabletopMaterials.paper,
-            shape = RoundedCornerShape(14.dp),
-        ) {
-            content()
-        }
+        content()
     }
 }

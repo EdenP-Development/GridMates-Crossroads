@@ -1591,18 +1591,6 @@ private fun CrossroadsApp(
                     val currentName = displaySeatName(state.playerIndex)
                     val trackedName = displaySeatName(cameraTrackIndex.coerceIn(state.players.indices))
                     val myAction = localIsCurrentSeat && !state.players[state.playerIndex].isBot
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = Color(0xFFECE2CA),
-                        shape = MaterialTheme.shapes.medium,
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp, PlayerColors[
-                                (if (!turnReady) cameraTrackIndex else state.playerIndex)
-                                    .coerceIn(state.players.indices)
-                            ]
-                        ),
-                        shadowElevation = 2.dp
-                    ) {
                     GameHudTurnStrip(
                         title = if (state.phase == Phase.FINISHED && !turnReady)
                             "Approaching the finish…"
@@ -1628,9 +1616,8 @@ private fun CrossroadsApp(
                         detailsExpanded = showTurnDetails,
                         onToggleDetails = if (state.phase != Phase.FINISHED && (myAction || showTurnDetails))
                             ({ showTurnDetails = !showTurnDetails }) else null,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    }
                     if (recoveryWarning != null) {
                         Text(recoveryWarning!!, color = Color(0xFF955B33),
                             style = MaterialTheme.typography.labelSmall)

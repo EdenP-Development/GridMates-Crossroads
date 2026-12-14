@@ -43,7 +43,7 @@ internal fun GameHudTurnStrip(
         } else modifier,
         color = Color(0xFF385945),
         shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, Color(0xFFBDA677)),
+        border = null,
         shadowElevation = 0.dp
     ) {
         Row(
@@ -59,9 +59,9 @@ internal fun GameHudTurnStrip(
             Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
                 if (onToggleDetails != null) contentDescription = "$moment. $title"
             }, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                Text(moment, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                Text(moment, fontSize = 11.sp, fontWeight = FontWeight.Medium,
                     color = Color(0xFFF0D7A5))
-                Text(title, style = MaterialTheme.typography.bodyMedium,
+                Text(title, style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold, color = Color(0xFFFFF7E8),
                     maxLines = 2)
             }
