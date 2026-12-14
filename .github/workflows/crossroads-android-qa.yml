@@ -155,6 +155,34 @@ jobs:
             echo "Unresolved release runtime dependency." >&2
             exit 1
           fi
+          python3 - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          generated = pathlib.Path("app/build/generated/thirdPartyNotices/assets/third-party-notices")
+          prefix = "assets/third-party-notices/"
+          expected = {p.relative_to(generated).as_posix(): p.read_bytes() for p in generated.rglob("*") if p.is_file()}
+          assert "inventory.txt" in expected and "README.txt" in expected
+          with zipfile.ZipFile("app/build/outputs/apk/release/app-release-unsigned.apk") as apk:
+              names = [n for n in apk.namelist() if n.startswith(prefix) and not n.endswith("/")]
+              assert len(names) == len(set(names)), "Duplicate packaged legal files"
+              actual = {n[len(prefix):]: apk.read(n) for n in names}
+          assert actual == expected, "Packaged legal files differ from generated source"
+          evidence = pathlib.Path("build/release-evidence")
+          inventory = actual["inventory.txt"].decode("utf-8").splitlines()
+          missing = [line for line in inventory if line.endswith("embedded legal files: 0")]
+          (evidence / "notice-inventory.txt").write_text("\n".join(inventory) + "\n")
+          (evidence / "notice-review-required.txt").write_text("\n".join(missing) + "\n")
+          (evidence / "notice-verification.json").write_text(json.dumps({
+              "packaged_files": len(actual),
+              "artifact_entries": len(inventory),
+              "entries_without_embedded_legal_files": len(missing),
+              "sha256_by_path": {n: hashlib.sha256(b).hexdigest() for n,b in sorted(actual.items())}
+          }, indent=2) + "\n")
+          for name, data in actual.items():
+              dest = evidence / "packaged-notices" / name
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_bytes(data)
+          print(f"Verified {len(actual)} packaged notice files; {len(missing)} artifact entries require upstream review.")
+          PY
           cp /tmp/crossroads-release-permissions.txt build/release-evidence/public-permissions.txt
           sha256sum app/build/outputs/apk/release/app-release-unsigned.apk > build/release-evidence/unsigned-apk.sha256
           git rev-parse HEAD > build/release-evidence/source-commit.txt
