@@ -1,5 +1,10 @@
 package com.playereden.gridmates.crossroads
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -147,11 +152,16 @@ private fun HomeSectionHeading(label: String) {
 /** Course artwork is a decorative preview, not a second navigable board. */
 @Composable
 private fun HomeCourseCard(id: String, label: String, selected: Boolean,
-    onClick: () -> Unit, modifier: Modifier = Modifier) {
+    onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val art = rememberOptionalCrossroadsArt(CrossroadsArtCatalog.backplate(id))
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(CrossroadsTabletopFeedback.scale(pressed),
+        tween(if (pressed) 65 else 125), label = "course-contact")
     Surface(
         onClick = onClick,
-        modifier = modifier.semantics {
+        interactionSource = interaction,
+        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale }.semantics {
             this.selected = selected
             contentDescription = CrossroadsCourse.title(id) + ", " + label
         },
@@ -160,10 +170,10 @@ private fun HomeCourseCard(id: String, label: String, selected: Boolean,
         border = androidx.compose.foundation.BorderStroke(
             if (selected) 2.dp else 1.dp,
             if (selected) Color(0xFFE8CE94) else Color(0xFFAA9672)),
-        shadowElevation = if (selected) 3.dp else 1.dp
+        shadowElevation = if (pressed) 1.dp else if (selected) 5.dp else 2.dp
     ) {
         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(48.dp)
+            Box(Modifier.fillMaxWidth().height(if (compact) 44.dp else 40.dp)
                 .clip(MaterialTheme.shapes.small)) {
                 if (art != null) {
                     Image(art, contentDescription = null, modifier = Modifier.fillMaxSize(),
@@ -172,6 +182,14 @@ private fun HomeCourseCard(id: String, label: String, selected: Boolean,
                     Canvas(Modifier.fillMaxSize()) {
                         drawWoodlandBoardArt(id, 0f, 0f, size.width, size.height)
                     }
+                }
+                if (pressed) Box(Modifier.matchParentSize().background(Color(0x260F271B)))
+                if (selected) Surface(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(3.dp),
+                    color = Color(0xFF3D624A), shape = MaterialTheme.shapes.small
+                ) {
+                    Text("✓", color = Color(0xFFFFF5DA), fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
                 }
             }
             Text(label, modifier = Modifier.padding(vertical = 5.dp),
@@ -255,7 +273,7 @@ internal fun CrossroadsHomeScreen(
             modifier = Modifier.fillMaxSize()
                 .verticalScroll(homeScroll)
                 .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
         Text("GRIDMATES · BOARD GAMES",
             style = MaterialTheme.typography.labelMedium, color = Muted)
@@ -267,8 +285,8 @@ internal fun CrossroadsHomeScreen(
             // Keep the title legible at larger font scales.
             val coverHeight = when {
                 fontScale >= 1.3f -> 168.dp
-                maxWidth < 340.dp -> 136.dp
-                else -> 168.dp
+                maxWidth < 340.dp -> 116.dp
+                else -> 140.dp
             }
             HomeTrailIllustration(coverHeight)
             Column(
@@ -341,7 +359,7 @@ internal fun CrossroadsHomeScreen(
                 CrossroadsCourse.CLASSIC_ID to "Classic",
                 CrossroadsCourse.LONG_ID to "Long"
             )
-            if (maxWidth.value / fontScale < 280f) {
+            if (maxWidth.value / fontScale < 228f) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     courses.forEach { (id, label) ->
                         HomeCourseCard(
@@ -359,7 +377,7 @@ internal fun CrossroadsHomeScreen(
                             id = id, label = label,
                             selected = selectedCourseId == id,
                             onClick = { onCourseChange(id) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f), compact = true
                         )
                     }
                 }
