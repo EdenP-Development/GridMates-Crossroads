@@ -449,6 +449,9 @@ private fun CrossroadsApp(
         var showTracks by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showAudioSettings = false },
+            containerColor = Cream,
+            titleContentColor = Forest,
+            textContentColor = Bark,
             title = { Text("Music Corner", color = Forest, fontWeight = FontWeight.Bold) },
             text = {
                 Column(
@@ -456,7 +459,9 @@ private fun CrossroadsApp(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = Color(0xFFEAE1CA),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBCA36B)),
+                        shadowElevation = 3.dp,
                         shape = MaterialTheme.shapes.large,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -469,43 +474,25 @@ private fun CrossroadsApp(
                                 style = MaterialTheme.typography.titleMedium)
                             Text("Tabletop Strategy · " + musicState.status,
                                 color = Forest, style = MaterialTheme.typography.bodySmall)
-                            // Wrap controls at narrow widths or large font sizes
-                            // rather than clipping their labels.
-                            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                                val compact = maxWidth.value / LocalDensity.current.fontScale < 250f
-                                if (compact) {
-                                    Column(Modifier.fillMaxWidth()) {
-                                        Button(onClick = { audio.setMusicPaused(!musicState.userPaused) },
-                                            enabled = musicState.status != "Unavailable",
-                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                            Text(if (musicState.userPaused) "Resume" else "Pause")
-                                        }
-                                        Row(Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween) {
-                                            TextButton(onClick = { audio.previousTrack() },
-                                                modifier = Modifier.heightIn(min = 48.dp)) { Text("Previous") }
-                                            TextButton(onClick = { audio.nextTrack() },
-                                                modifier = Modifier.heightIn(min = 48.dp)) { Text("Next") }
-                                        }
-                                    }
-                                } else {
-                                    Row(Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween) {
-                                        TextButton(onClick = { audio.previousTrack() }) { Text("Previous") }
-                                        Button(onClick = { audio.setMusicPaused(!musicState.userPaused) },
-                                            enabled = musicState.status != "Unavailable") {
-                                            Text(if (musicState.userPaused) "Resume" else "Pause")
-                                        }
-                                        TextButton(onClick = { audio.nextTrack() }) { Text("Next") }
-                                    }
-                                }
+                            TabletopPrimaryActionButton(
+                                text = if (musicState.userPaused) "Resume" else "Pause",
+                                onClick = { audio.setMusicPaused(!musicState.userPaused) },
+                                enabled = musicState.status != "Unavailable",
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TabletopUtilityButton("Previous", { audio.previousTrack() },
+                                    Modifier.weight(1f))
+                                TabletopUtilityButton("Next", { audio.nextTrack() },
+                                    Modifier.weight(1f))
                             }
                         }
                     }
-                    TextButton(onClick = { showTracks = !showTracks }) {
-                        Text(if (showTracks) "Hide soundtrack" else "Choose track (${TabletopSoundtrack.tracks.size})")
-                    }
+                    TabletopUtilityButton(
+                        text = if (showTracks) "Hide soundtrack" else "Choose track (${TabletopSoundtrack.tracks.size})",
+                        onClick = { showTracks = !showTracks }, modifier = Modifier.fillMaxWidth()
+                    )
                     if (showTracks) {
                         Column(Modifier.selectableGroup()) {
                             TabletopSoundtrack.tracks.forEach { track ->
@@ -519,7 +506,8 @@ private fun CrossroadsApp(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    RadioButton(selected = selected, onClick = null)
+                                    RadioButton(selected = selected, onClick = null,
+                                    colors = RadioButtonDefaults.colors(selectedColor = Forest, unselectedColor = Bark))
                                     Text(track.title, modifier = Modifier.weight(1f), color = Forest)
                                 }
                             }
@@ -538,7 +526,8 @@ private fun CrossroadsApp(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                RadioButton(selected = mode == musicState.mode, onClick = null)
+                                RadioButton(selected = mode == musicState.mode, onClick = null,
+                                    colors = RadioButtonDefaults.colors(selectedColor = Forest, unselectedColor = Bark))
                                 Text(mode.label, color = Forest)
                             }
                         }
@@ -547,6 +536,8 @@ private fun CrossroadsApp(
                     Text("Music · ${(musicVolume * 100).toInt()}%")
                     Slider(value = musicVolume,
                         modifier = Modifier.semantics { contentDescription = "Music volume" },
+                        colors = SliderDefaults.colors(thumbColor = Forest, activeTrackColor = Forest,
+                            inactiveTrackColor = Color(0xFFD8C9A6)),
                         onValueChange = { value ->
                         musicVolume = value
                         prefs.edit().putFloat("audio_music_v1", value).apply()
@@ -554,6 +545,8 @@ private fun CrossroadsApp(
                     Text("Sound effects · ${(sfxVolume * 100).toInt()}%")
                     Slider(value = sfxVolume,
                         modifier = Modifier.semantics { contentDescription = "Sound effects volume" },
+                        colors = SliderDefaults.colors(thumbColor = Forest, activeTrackColor = Forest,
+                            inactiveTrackColor = Color(0xFFD8C9A6)),
                         onValueChange = { value ->
                         sfxVolume = value
                         prefs.edit().putFloat("audio_sfx_v1", value).apply()
@@ -561,6 +554,8 @@ private fun CrossroadsApp(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Touch feedback", Modifier.weight(1f))
                         Switch(checked = touchFeedback,
+                            colors = SwitchDefaults.colors(checkedThumbColor = Cream, checkedTrackColor = Forest,
+                                uncheckedThumbColor = Bark, uncheckedTrackColor = Color(0xFFEAE1CA)),
                             modifier = Modifier.semantics { contentDescription = "Touch feedback" },
                             onCheckedChange = {
                             touchFeedback = it
@@ -569,7 +564,7 @@ private fun CrossroadsApp(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showAudioSettings = false }) { Text("Done") } }
+            confirmButton = { TabletopUtilityButton("Done", { showAudioSettings = false }, Modifier.fillMaxWidth(), dark = true) }
         )
     }
     // QA-only presentation switch, independent from match state and saves.
