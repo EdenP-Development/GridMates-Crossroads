@@ -1335,6 +1335,7 @@ private fun CrossroadsApp(
                 modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .onSizeChanged { topOverlayPx = it.height }
                     .background(Color(0xED352C20))
+                    .semantics { contentDescription = "${CrossroadsCourse.title(board.id)} scoreboard" }
                     .padding(top = 3.dp, bottom = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
@@ -1342,7 +1343,8 @@ private fun CrossroadsApp(
                 .coerceIn(state.players.indices)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 state.players.forEachIndexed { i, player ->
                     val isFocused = i == displayedSeat && state.phase != Phase.FINISHED
@@ -1360,7 +1362,7 @@ private fun CrossroadsApp(
                             if (showOpponentIdentity && player.isBot) game.policyForBotSeat(i) else null),
                         accessibleName = OfflineOpponentPreview.accessiblePlateName(player.name, i,
                             if (showOpponentIdentity && player.isBot) game.policyForBotSeat(i) else null),
-                        stackLabel = showOpponentIdentity && state.players.size >= 3,
+                        stackLabel = state.players.size >= 3,
                         seatColor = PlayerColors[i],
                         active = isFocused,
                         shielded = player.shield,
@@ -1368,31 +1370,14 @@ private fun CrossroadsApp(
                         modifier = Modifier.weight(1f)
                     )
                 }
-            }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val matchBrand = if (BuildConfig.DEBUG) "CROSSROADS · QA" else "CROSSROADS"
-                    Text(
-                        CrossroadsCourse.compactTitle(board.id),
-                        modifier = Modifier.weight(1f).semantics {
-                            contentDescription = "$matchBrand · ${CrossroadsCourse.title(board.id)}"
-                        },
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFF8EED7),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                // Keep utility controls alongside the player tokens rather than
+                // reserving a second full-width toolbar. The complete course
+                // title remains available through the full map and menu.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TabletopUtilityButton(
+                        text = "Map", onClick = { inspectBoard = true }, dark = true,
+                        modifier = Modifier.width(68.dp).semantics { contentDescription = "Full map" }
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TabletopUtilityButton(
-                            text = "Map", onClick = { inspectBoard = true }, dark = true,
-                            modifier = Modifier.width(94.dp).semantics { contentDescription = "Full map" },
-                            icon = TabletopIconArt.MAP
-                        )
                     Box {
                         IconButton(
                             onClick = { showMatchOptions = true },
