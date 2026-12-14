@@ -2118,21 +2118,26 @@ private fun CrossroadsApp(
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium)
                         }
-                        TextButton(onClick = { inspectBoard = false },
-                            modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text("Close")
-                        }
+                        TabletopUtilityButton("Close", { inspectBoard = false },
+                            modifier = Modifier.width(100.dp))
                     }
                     BoxWithConstraints(
                         modifier = Modifier.weight(1f).fillMaxWidth()
-                            .background(Color(0xFF263D2C), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .background(Color(0xFFEAE1CA), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .padding(4.dp)
                             .clipToBounds(),
                         contentAlignment = Alignment.Center
                     ) {
                         // Fit the complete square into the actual remaining
                         // space. Pinch/pan belongs only to the map canvas.
                         val mapSide = minOf(maxWidth, maxHeight).coerceAtLeast(1.dp)
-                        Box(Modifier.size(mapSide)) {
+                        Surface(
+                            modifier = Modifier.size(mapSide),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                            color = Color(0xFF263D2C),
+                            border = androidx.compose.foundation.BorderStroke(2.dp, TabletopMaterials.brass),
+                            shadowElevation = 3.dp
+                        ) {
                             BoardCanvas(
                                 board, state,
                                 height = mapSide, tokenScale = 1.35f,
@@ -2145,8 +2150,13 @@ private fun CrossroadsApp(
                             )
                         }
                     }
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Color(0xFFEAE1CA), shape = MaterialTheme.shapes.medium,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, TabletopMaterials.brass)
+                    ) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("Landing spaces", fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.labelMedium, color = Forest)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2162,6 +2172,7 @@ private fun CrossroadsApp(
                         }
                         Text("Pinch to inspect · drag to explore",
                             style = MaterialTheme.typography.labelSmall, color = Bark)
+                    }
                     }
                     TabletopPrimaryActionButton(
                         text = if (state.phase == Phase.ROUTE && localIsCurrentSeat &&
