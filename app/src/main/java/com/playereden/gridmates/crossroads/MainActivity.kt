@@ -2854,7 +2854,7 @@ private fun BoardCanvas(
                     dstOffset = IntOffset(left.toInt(), top.toInt()),
                     dstSize = IntSize(drawWidth.toInt().coerceAtLeast(1),
                         drawHeight.toInt().coerceAtLeast(1)),
-                    filterQuality = FilterQuality.Medium
+                    filterQuality = FilterQuality.High
                 )
             }
             // Storybook also receives quiet route-safe groundcover; overhead already draws it.
