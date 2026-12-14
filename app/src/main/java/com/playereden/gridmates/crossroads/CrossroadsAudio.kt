@@ -6,7 +6,12 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.SoundPool
-import android.media.MediaPlayer
+import androidx.media3.common.AudioAttributes as Media3AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -159,7 +164,7 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
     private var requested = false
     private var lastFocusAttemptAt: Long? = null
     private var closed = false
-    private var music: MediaPlayer? = null
+    private var music: ExoPlayer? = null
     private var musicPrepared = false
     private var musicFailed = false
     private val activeStreams = ArrayDeque<Int>()
@@ -267,38 +272,48 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
         musicFailed = false
         publishMusicState()
         runCatching {
-            val player = MediaPlayer()
+            val player = ExoPlayer.Builder(assetContext).build()
             music = player
-            player.setAudioAttributes(musicAttributes)
-            assetContext.assets.openFd("soundtrack/" + track.filename).use { fd ->
-                player.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
-            }
-            player.setOnPreparedListener {
-                if (!closed && music === it) {
-                    musicPrepared = true
-                    reconcileFocus()
-                    updateMusicPlayback()
+            // Crossroads owns audio focus for both music and short effects.
+            player.setAudioAttributes(
+                Media3AudioAttributes.Builder()
+                    .setUsage(C.USAGE_GAME)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+                false
+            )
+            player.playWhenReady = false
+            player.volume = musicVolume
+            player.addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (closed || music !== player) return
+                    when (playbackState) {
+                        Player.STATE_READY -> {
+                            musicPrepared = true
+                            reconcileFocus()
+                            updateMusicPlayback()
+                        }
+                        Player.STATE_ENDED -> {
+                            val next = rotation.next(currentTrack.id, mode)
+                            musicPrefs.edit().putString("track", next.id).apply()
+                            loadTrack(next)
+                        }
+                        else -> publishMusicState()
+                    }
                 }
-            }
-            player.setOnCompletionListener {
-                if (!closed && music === it) {
-                    val next = rotation.next(currentTrack.id, mode)
-                    // Keep the saved selection aligned with automatic playback,
-                    // just as with explicit next/previous and track selection.
-                    musicPrefs.edit().putString("track", next.id).apply()
-                    loadTrack(next)
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    if (!closed && music === player) publishMusicState()
                 }
-            }
-            player.setOnErrorListener { failed, _, _ ->
-                if (music === failed) {
-                    musicFailed = true
-                    releaseMusic()
-                    reconcileFocus()
-                    publishMusicState()
+                override fun onPlayerError(error: PlaybackException) {
+                    if (!closed && music === player) {
+                        musicFailed = true
+                        releaseMusic()
+                        reconcileFocus()
+                        publishMusicState()
+                    }
                 }
-                true
-            }
-            player.prepareAsync()
+            })
+            player.setMediaItem(MediaItem.fromUri("asset:///soundtrack/" + track.filename))
+            player.prepare()
         }.onFailure {
             musicFailed = true
             releaseMusic()
@@ -331,13 +346,13 @@ internal class CrossroadsAudio(context: Context) : AutoCloseable {
 
     private fun updateMusicPlayback() {
         if (closed) return
-        if (!musicPrepared || musicFailed) { publishMusicState(); return }
+        if (musicFailed) { publishMusicState(); return }
         val player = music ?: return
         runCatching {
-            player.setVolume(musicVolume, musicVolume)
-            if (foreground && focused && musicVolume > 0f && !userPaused) {
-                if (!player.isPlaying) player.start()
-            } else if (player.isPlaying) player.pause()
+            player.volume = musicVolume
+            // playWhenReady is intent, unlike isPlaying which becomes false during buffering.
+            // Always revoke intent on pause/focus loss, even if not currently audible.
+            player.playWhenReady = foreground && focused && musicVolume > 0f && !userPaused
         }.onFailure { musicFailed = true; releaseMusic(); reconcileFocus() }
         publishMusicState()
     }
