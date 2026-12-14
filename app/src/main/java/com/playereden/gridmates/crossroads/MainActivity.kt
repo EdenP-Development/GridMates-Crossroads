@@ -1331,11 +1331,12 @@ private fun CrossroadsApp(
                 }
             }
             // Compact on-board scoreboard and controls, without a page header.
+            val matchBrand = if (BuildConfig.DEBUG) "CROSSROADS · QA" else "CROSSROADS"
             Column(
                 modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .onSizeChanged { topOverlayPx = it.height }
                     .background(Color(0xED352C20))
-                    .semantics { contentDescription = "${CrossroadsCourse.title(board.id)} scoreboard" }
+                    .semantics { contentDescription = "$matchBrand · ${CrossroadsCourse.title(board.id)} scoreboard" }
                     .padding(top = 3.dp, bottom = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
@@ -1555,6 +1556,12 @@ private fun CrossroadsApp(
                 mutableStateOf(false)
             }
             val dockMaxFraction = gameActionDockMaxFraction(state.phase)
+            // Expanded details retain the established room; ordinary rolls need less.
+            val compactRollDock = state.phase == Phase.ROLL && !showTurnDetails &&
+                !game.playtestRules && recoveryWarning == null && lanRole == LanRole.OFFLINE &&
+                turnReady && !rollingDie && localIsCurrentSeat &&
+                !state.players[state.playerIndex].isBot &&
+                state.players.any { it.isBot } && !game.finalRoundPending && recentReveal == null
             TabletopActionTray(
                 modifier = Modifier.align(Alignment.BottomCenter)
                     .onSizeChanged { bottomOverlayPx = it.height }
@@ -1562,8 +1569,8 @@ private fun CrossroadsApp(
                     .fillMaxWidth()
                     .heightIn(
                         max = maxOf(
-                            maxHeight * dockMaxFraction,
-                            gameActionDockMinimumHeight(state.phase)
+                            maxHeight * (if (compactRollDock) .24f else dockMaxFraction),
+                            if (compactRollDock) 174.dp else gameActionDockMinimumHeight(state.phase)
                         ).coerceAtMost((maxHeight - 20.dp).coerceAtLeast(1.dp))
                     )
             ) {
@@ -1641,7 +1648,7 @@ private fun CrossroadsApp(
                     // The encounter card itself explains the human's next action.
                     // Avoid a redundant two-line explanation above it, which
                     // pushed event choices off shorter portrait screens.
-                    if (!showTurnDetails && !(initialInstructions && game.playtestRules && lanRole == LanRole.OFFLINE) && showCollapsedActionNote(
+                    if (!showTurnDetails && (state.phase != Phase.ROLL || initialInstructions || game.finalRoundPending || recentReveal != null) && !(initialInstructions && game.playtestRules && lanRole == LanRole.OFFLINE) && showCollapsedActionNote(
                             phase = state.phase,
                             humanEncounterChoiceReady =
                                 state.phase == Phase.ENCOUNTER &&
