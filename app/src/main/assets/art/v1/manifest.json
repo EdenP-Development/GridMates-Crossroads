@@ -211,10 +211,11 @@
       "height": 1024,
       "requiresAlpha": true,
       "purpose": "Illustrated scenery replacement; same stable 12 cells and four reserved cells as v1.",
-      "status": "planned",
-      "origin": null,
-      "license": null,
-      "sha256": null
+      "status": "approved",
+      "origin": "Original ChatGPT image generation 2026-12-14, b6ac9505-e911-48d2-8236-dad2241e761b; processed 4x4 transparent atlas, twelve occupied cells and four reserved; runtime export only.",
+      "license": "generated",
+      "sha256": "af0763732805ac85c2eba4ac17184c03bd2354248adbd4ad0a7e8264b929a4c1",
+      "reviewStatus": "qa-preview-only-not-owner-approved"
     }
   ]
 }
