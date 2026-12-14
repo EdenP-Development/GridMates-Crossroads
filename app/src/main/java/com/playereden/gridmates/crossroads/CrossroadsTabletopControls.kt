@@ -28,6 +28,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -55,10 +60,49 @@ private fun tabletopInkShadow(light: Boolean): Shadow =
     Shadow(if (light) Color(0xFF203526) else Color(0x99FFF5DA), Offset(0f, 1f), 2f)
 
 internal object CrossroadsTabletopFeedback {
-    const val PRESSED_SCALE = 0.975f
+    const val PRESSED_SCALE = 0.955f
     const val REST_SCALE = 1f
     fun scale(pressed: Boolean): Float = if (pressed) PRESSED_SCALE else REST_SCALE
 }
+
+/** Keep labels inside the illustrated frame without sacrificing accessibility at large font scales. */
+@Composable
+private fun TabletopFittedLabel(
+    text: String,
+    color: Color,
+    weight: FontWeight,
+    light: Boolean,
+    preferredSize: TextUnit,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val density = LocalDensity.current
+        val measurer = rememberTextMeasurer()
+        val base = MaterialTheme.typography.labelLarge.copy(
+            fontWeight = weight, shadow = tabletopInkShadow(light)
+        )
+        val available = with(density) { maxWidth.roundToPx() }.coerceAtLeast(1)
+        val minimum = (preferredSize.value - 2f).coerceAtLeast(12f)
+        var chosen = preferredSize.value
+        while (chosen > minimum && measurer.measure(
+                text, style = base.copy(fontSize = chosen.sp), maxLines = 1,
+                softWrap = false, constraints = Constraints(maxWidth = available)
+            ).hasVisualOverflow) {
+            chosen = (chosen - 0.5f).coerceAtLeast(minimum)
+        }
+        Text(text, color = color, style = base.copy(fontSize = chosen.sp),
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Clip)
+    }
+}
+
+/** A restrained contact tint supplements the scale and the existing pressed artwork. */
+private fun Modifier.tabletopContact(pressed: Boolean, enabled: Boolean = true): Modifier =
+    drawWithContent {
+        drawContent()
+        if (pressed && enabled) drawRoundRect(
+            Color(0x260F271B), cornerRadius = CornerRadius(12.dp.toPx())
+        )
+    }
 
 @Composable
 internal fun TabletopChoicePill(
@@ -71,7 +115,7 @@ internal fun TabletopChoicePill(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = CrossroadsTabletopFeedback.scale(pressed),
-        animationSpec = tween(durationMillis = 95),
+        animationSpec = tween(durationMillis = if (pressed) 65 else 125),
         label = "tabletop-choice-contact"
     )
     val ink = if (selected) TabletopLabelPalette.lightInk else TabletopLabelPalette.darkInk
@@ -81,14 +125,15 @@ internal fun TabletopChoicePill(
         modifier = modifier
             .heightIn(min = 48.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
+            .tabletopContact(pressed)
             .semantics { this.selected = selected },
         shape = RoundedCornerShape(13.dp),
         color = Color.Transparent,
         contentColor = ink,
-        shadowElevation = 0.dp
+        shadowElevation = if (pressed) 1.dp else 3.dp
     ) {
         BoxWithConstraints(contentAlignment = Alignment.Center) {
-            val safeInset = if (maxWidth >= 200.dp) 28.dp else 18.dp
+            val safeInset = (maxWidth * 0.12f).coerceIn(10.dp, 28.dp)
             OptionalTabletopButtonArt(
                 family = if (selected) TabletopArtFamily.PRIMARY else TabletopArtFamily.SECONDARY,
                 pressed = pressed, selected = selected
@@ -98,15 +143,8 @@ internal fun TabletopChoicePill(
                     .padding(horizontal = safeInset, vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-            Text(
-                text = text,
-                color = ink,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                style = MaterialTheme.typography.labelLarge.copy(shadow = tabletopInkShadow(selected)),
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            TabletopFittedLabel(text, ink, if (selected) FontWeight.Bold else FontWeight.Medium,
+                selected, 15.sp)
         }
         }
     }
@@ -153,7 +191,7 @@ internal fun TabletopPrimaryActionButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = CrossroadsTabletopFeedback.scale(pressed && enabled),
-        animationSpec = tween(durationMillis = 95),
+        animationSpec = tween(durationMillis = if (pressed) 65 else 125),
         label = "tabletop-primary-contact"
     )
     Surface(
@@ -161,14 +199,15 @@ internal fun TabletopPrimaryActionButton(
         enabled = enabled,
         interactionSource = interactionSource,
         modifier = modifier.heightIn(min = if (withDie) 58.dp else 54.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale },
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .tabletopContact(pressed),
         shape = RoundedCornerShape(16.dp),
         color = Color.Transparent,
         contentColor = if (enabled) Color(0xFFFFF5DA) else Color(0xFF786D5A),
-        shadowElevation = 0.dp
+        shadowElevation = if (pressed) 1.dp else 3.dp
     ) {
         BoxWithConstraints {
-            val safeInset = if (maxWidth >= 200.dp) 32.dp else 12.dp
+            val safeInset = (maxWidth * 0.10f).coerceIn(12.dp, 32.dp)
             OptionalPrimaryButtonArt(enabled, pressed)
             Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = safeInset, vertical = 13.dp),
@@ -181,16 +220,10 @@ internal fun TabletopPrimaryActionButton(
                 }
                 androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
             }
-            Text(
-                text,
-                fontWeight = FontWeight.Bold,
-                fontSize = if (withDie) 17.sp else 15.sp,
-                style = MaterialTheme.typography.labelLarge.copy(shadow = tabletopInkShadow(enabled)),
-                color = if (enabled) TabletopLabelPalette.lightInk else TabletopLabelPalette.disabledInk,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            TabletopFittedLabel(text,
+                if (enabled) TabletopLabelPalette.lightInk else TabletopLabelPalette.disabledInk,
+                FontWeight.Bold, enabled, if (withDie) 17.sp else 15.sp,
+                Modifier.weight(1f, fill = false))
         }
         }
     }
@@ -209,21 +242,22 @@ internal fun TabletopUtilityButton(
     val pressed by interactions.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = CrossroadsTabletopFeedback.scale(pressed),
-        animationSpec = tween(95),
+        animationSpec = tween(if (pressed) 65 else 125),
         label = "tabletop-utility-contact"
     )
     Surface(
         onClick = onClick,
         interactionSource = interactions,
         modifier = modifier.heightIn(min = 48.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale },
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .tabletopContact(pressed),
         shape = RoundedCornerShape(11.dp),
         color = Color.Transparent,
         contentColor = if (dark) Color(0xFFFFF3D6) else Color(0xFF385945),
-        shadowElevation = 0.dp
+        shadowElevation = if (pressed) 1.dp else 3.dp
     ) {
         BoxWithConstraints(contentAlignment = Alignment.Center) {
-            val safeInset = if (maxWidth >= 200.dp) 28.dp else 10.dp
+            val safeInset = (maxWidth * 0.10f).coerceIn(10.dp, 28.dp)
             OptionalTabletopButtonArt(
                 family = if (dark) TabletopArtFamily.PRIMARY else TabletopArtFamily.SECONDARY,
                 pressed = pressed
@@ -240,10 +274,9 @@ internal fun TabletopUtilityButton(
                         OptionalTabletopIcon(icon, Modifier.size(20.dp)
                             .padding(end = 3.dp)) { }
                     }
-                    Text(text, style = MaterialTheme.typography.labelLarge.copy(shadow = tabletopInkShadow(dark)),
-                        color = if (dark) TabletopLabelPalette.lightInk else TabletopLabelPalette.darkInk,
-                        fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    TabletopFittedLabel(text,
+                        if (dark) TabletopLabelPalette.lightInk else TabletopLabelPalette.darkInk,
+                        FontWeight.Medium, dark, 15.sp, Modifier.weight(1f, fill = false))
                 }
             }
         }
