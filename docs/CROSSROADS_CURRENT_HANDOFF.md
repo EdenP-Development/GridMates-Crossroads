@@ -2,7 +2,21 @@
 
 Before investigating a material issue, search the [Eden shared lessons learned library](https://github.com/EdenP-Development/Eden-Development-Standards/blob/main/LESSONS_LEARNED.md). This project owns recording reusable issues, meaningful failed attempts, verified fixes, workarounds and prevention lessons in the hub as they occur or at normal milestones. Link exact source/test evidence and distinguish confirmed causes from hypotheses. Keep detailed logs here; sanitize public hub entries and keep private data/locators out of public Git. If hub access is unavailable, record the pending lesson in this handoff and synchronize when authorized access returns. No duplicate reports, trivial-bug logging, or extra release gate.
 
-# CURRENT HANDOFF — December 5, 2026 — POLISH-01F.4
+# CURRENT HANDOFF — December 14, 2026 — BETA1-RC.8
+
+This section supersedes older active checkpoints. Preserve historical evidence below.
+
+- Draft PR #126, branch feature/beta-audio-02-runtime-soundtrack, target release/beta-1-candidate. Latest fully verified source e8e6140d45a71feec1937bdfdc382d83d42ccbae: rules #632 (49352570877), Android #1263 (49352570681), QA2263 artifact 16790954284; actual merge checkout 4475c926eea1bf639673d56545453f54614718f0. Release evidence artifact 16792177324. QA is NOT a public upgrade for owner build 3004.
+- Startup branding/foreground gating, asynchronous startup data and settings, Media3 ExoPlayer 1.8.0 migration, playback-policy regression tests, six pinned offline soundtrack assets and unsigned public permission checks passed automated CI. No physical acoustic/latency or save-preserving upgrade claim.
+- Rights evidence: release inventory and embedded legal-file collection/byte comparison passed at 469c15d (Android #1261); evidence 16784419056. 71 resolved artifact entries, 25 with embedded legal files, 46 requiring upstream review; 35 packaged evidence files. Supplement e8e6140 preserves nine upstream source references and five distinct license texts. Exact AndroidX module/version notices, Guava auxiliary artifacts and other runtime-specific obligations still open; no blanket license clearance. RC.8 commit 49b53d2 verifies supplemental license bytes in actual unsigned APK and archives them; CI pending.
+- Hub BUS-02 and AUDIO-05 applicable; last hub checked 7e8ff14. Existing owner signing workflow is manual-only, exact-reviewed release branch SHA, isolated build/sign jobs and pinned original certificate; no connector dispatch/environment verification action discovered. Do not add secret-bearing automatic triggers or rotate keys. Confirm highest previously distributed owner version (at least 3004), private environment/custody, exact reviewed source and artifact visibility before authorized signing. No publication, merge or signing occurred.
+- Resolve final rights receipt (including soundtrack distribution entitlement, asset provenance and all required notices), verify release lint and signed soundtrack/notice integrity, then produce one permanent candidate using established certificate. Physical install-over/save retention, actual playback/focus/lifecycle and full game acceptance remain owner/device gates. Public scope remains offline Quick/Classic/Long, Solo AI and Pass & Play; no speculative gameplay expansion.
+
+Next practical work: inspect RC.8 evidence, reconcile missing upstream notices and source/archive rights; verify trusted signing route using existing protected environment. Retain existing verified QA2263 and owner3004. No Codex unless explicitly approved.
+
+---
+
+# HISTORICAL HANDOFF — December 5, 2026 — POLISH-01F.4
 
 This section supersedes all older "active" checkpoints below. Historical evidence is retained, not current instructions.
 
