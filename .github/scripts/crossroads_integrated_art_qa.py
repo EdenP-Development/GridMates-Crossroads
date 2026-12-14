@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the actual QA1677 and QA1678 APKs on one preserved Woven race."""
+"""Capture all three courses from the immutable QA2305 atlas candidate."""
 import hashlib
 import json
 import os
@@ -17,12 +17,9 @@ ACTIVITY = PKG + "/com.playereden.gridmates.crossroads.MainActivity"
 EVIDENCE = ROOT / "qa-evidence"
 EVIDENCE.mkdir(exist_ok=True)
 SIGNER = "75cc3c896247d71fbd51f7a3ed41f90c8218a8a5a70df8c0f6b494b5cc23d419"
-ATLAS = "assets/art/v1/environment_atlas_v1.png"
-ATLAS_SHA = "19819a342ecaf9249500406ded7d9ebcda3d101874168e8ec777846985cc8a49"
-BUILDS = [
-    ("base", 1677, "caf832d4a57ad5489437935aac6d1de3fe6bc923"),
-    ("next", 1678, "6f173a4afc9c2adafee2475f35ff0522efcdbbb1"),
-]
+ATLAS = "assets/art/v1/environment_atlas_v2.png"
+ATLAS_SHA = "af0763732805ac85c2eba4ac17184c03bd2354248adbd4ad0a7e8264b929a4c1"
+BUILDS = [("next", 2305, "ff467a510d6ea1ad7e39781f52cf6fb1c6d90438")]
 
 def call(*args, timeout=120):
     result = subprocess.run(args, text=True, capture_output=True,
@@ -109,7 +106,7 @@ def checkpoint_hash():
     assert checkpoint, "Fresh installed game didn't create a real match"
     state = json.loads(checkpoint)
     assert state.get("formatVersion") == 1
-    assert "woodland_woven_trail" in state["boardId"]
+    assert state["boardId"].startswith("woodland_")
     return hashlib.sha256(checkpoint.encode()).hexdigest()
 
 
@@ -143,14 +140,11 @@ def verify_build(folder, code, source):
     verified = call(str(signer), "verify", "--print-certs", str(path))
     assert SIGNER in verified.lower(), verified
     with zipfile.ZipFile(path) as archive:
-        if code == 1677:
-            assert ATLAS not in archive.namelist()
-        else:
-            data = archive.read(ATLAS)
-            assert hashlib.sha256(data).hexdigest() == ATLAS_SHA
-            assert data[:8] == b"\x89PNG\r\n\x1a\n"
-            assert struct.unpack(">II", data[16:24]) == (1024, 1024)
-            assert data[24:26] == bytes([8, 6]), "Expected 8-bit RGBA"
+        data = archive.read(ATLAS)
+        assert hashlib.sha256(data).hexdigest() == ATLAS_SHA
+        assert data[:8] == b"\x89PNG\r\n\x1a\n"
+        assert struct.unpack(">II", data[16:24]) == (1024, 1024)
+        assert data[24:26] == bytes([8, 6]), "Expected 8-bit RGBA"
     return path, receipt
 
 
@@ -178,57 +172,37 @@ def capture_pair(prefix, screens):
     screens[prefix + "_live"] = capture(prefix + "_live")
 
 
-(before, old_receipt), (after, new_receipt) = [verify_build(*b) for b in BUILDS]
-assert "Success" in adb("install", str(before))
-launch()
-tap_required("START RACE")
-time.sleep(3)
-saved = checkpoint_hash()
-select_overhead()
-assert checkpoint_hash() == saved
+
+(apk, receipt), = [verify_build(*b) for b in BUILDS]
+assert "Success" in adb("install", str(apk))
 screens = {}
-capture_pair("01_qa1677_procedural", screens)
-assert checkpoint_hash() == saved
-adb("shell", "am", "force-stop", PKG)
-# Install over the real older APK; never clear application data.
-assert "Success" in adb("install", "-r", str(after))
-assert checkpoint_hash() == saved
-metadata = adb("shell", "dumpsys", "package", PKG)
-assert re.search(r"versionCode=1678\b", metadata), metadata
-launch()
-assert not visible("START RACE"), "Upgrade did not resume game"
-assert checkpoint_hash() == saved
-tap_required("Match options")
-assert visible("Woven board art: Overhead (QA)"), "Art selection was not preserved"
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
-capture_pair("02_qa1678_atlas", screens)
-assert checkpoint_hash() == saved
-tap_required("Match options")
-tap_required("Woven board art: Overhead (QA)")
-capture_pair("03_qa1678_storybook", screens)
-assert checkpoint_hash() == saved
-# At the opening position the close camera may contain no replaced ornament.
-# Require a changed whole-board image, but record local differences honestly.
-atlas_view_changed = {
-    view: screens["01_qa1677_procedural_" + view]["sha256"] !=
-          screens["02_qa1678_atlas_" + view]["sha256"]
-    for view in ("live", "full_map")
-}
-assert atlas_view_changed["full_map"], "No whole-board atlas difference"
-for view in ("live", "full_map"):
-    assert screens["02_qa1678_atlas_" + view]["sha256"] != screens["03_qa1678_storybook_" + view]["sha256"]
-(EVIDENCE / "visual92_integrated_art_qa.json").write_text(json.dumps({
-    "status": "CAPTURED_FOR_OWNER_REVIEW",
-    "baseline": {"code": 1677, "source_commit": old_receipt["source_commit"], "apk_sha256": old_receipt["sha256"]},
-    "candidate": {"code": 1678, "source_commit": new_receipt["source_commit"], "apk_sha256": new_receipt["sha256"]},
-    "apk_atlas_sha256": ATLAS_SHA,
-    "same_checkpoint_before_after": True,
-    "checkpoint_sha256": saved,
-    "art_selection_preserved": True,
-    "atlas_view_changed": atlas_view_changed,
-    "opening_live_difference_required": False,
-    "screenshots": screens,
-    "real_device_accepted": False,
-    "human_art_approved": False
-}, indent=2) + "\n")
-print("VISUAL-92: same-race install-over comparison captured; human visual review pending")
+for name, label, expected_board in [
+    ("brookside", "Brookside Dash, Quick", "woodland_brookside_quick"),
+    ("woven", "Woven Trail, Classic", "woodland_woven_trail"),
+    ("cedarwood", "Cedarwood Expedition, Long", "woodland_cedarwood_long"),
+]:
+    # Disposable emulator and QA-only package; never operate on owner data.
+    adb("shell", "am", "force-stop", PKG)
+    assert "Success" in adb("shell", "pm", "clear", PKG)
+    launch()
+    tap_required(label)
+    tap_required("START RACE")
+    time.sleep(4)
+    saved = checkpoint_hash()
+    raw = adb("shell", "run-as", PKG, "cat",
+              "shared_prefs/crossroads_qa_profile_v1.xml")
+    state = json.loads(next(n.text for n in ET.fromstring(raw)
+                            if n.attrib.get("name") == "active_match_checkpoint_v1"))
+    assert state["boardId"].startswith(expected_board), state["boardId"]
+    capture_pair(name, screens)
+    assert checkpoint_hash() == saved
+    (EVIDENCE / "atlas_v2_review.json").write_text(json.dumps({
+        "status": "CAPTURED_FOR_VISUAL_REVIEW",
+        "candidate": receipt,
+        "apk_atlas_sha256": ATLAS_SHA,
+        "screenshots": screens,
+        "real_device_accepted": False,
+        "human_art_approved": False
+    }, indent=2) + "\n")
+assert len(screens) == 6
+print("ART-05: six actual board captures; visual approval pending")
