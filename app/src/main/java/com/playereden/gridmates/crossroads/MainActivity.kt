@@ -184,8 +184,15 @@ class MainActivity : ComponentActivity() {
                     val result = initialization
                     val data = result?.getOrNull()
                     when {
-                        data != null -> CrossroadsApp(data.classic, data.quick, data.long, data.catalogue,
-                            data.regional, data.convergence, brandingFinished, data)
+                        data != null -> {
+                            var rootReady by remember(data) { mutableStateOf(false) }
+                            Box(Modifier.fillMaxSize().onSizeChanged { size ->
+                                rootReady = size.width > 0 && size.height > 0
+                            }) {
+                                CrossroadsApp(data.classic, data.quick, data.long, data.catalogue,
+                                    data.regional, data.convergence, brandingFinished && rootReady, data)
+                            }
+                        }
                         else -> Box(Modifier.fillMaxSize().background(Cream).padding(24.dp),
                             contentAlignment = Alignment.Center) {
                             if (brandingFinished) {
@@ -216,7 +223,7 @@ private fun CrossroadsApp(
     catalogue: EventCatalogue,
     regionalBoard: BoardDefinition? = null,
     convergenceBoard: BoardDefinition? = null,
-    brandingFinished: Boolean,
+    startupInteractive: Boolean,
     startup: CrossroadsStartupData
 ) {
     val knownBoards = startup.knownBoards
@@ -224,21 +231,23 @@ private fun CrossroadsApp(
     // Crossroads runs inside its own ComponentActivity. Explicitly observe the
     // Activity lifecycle so no AI move happens while the app is paused.
     val lifecycle = (context as ComponentActivity).lifecycle
-    var appInForeground by remember(lifecycle) {
+    var lifecycleResumed by remember(lifecycle) {
         mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
     }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> appInForeground = true
-                Lifecycle.Event.ON_PAUSE -> appInForeground = false
+                Lifecycle.Event.ON_RESUME -> lifecycleResumed = true
+                Lifecycle.Event.ON_PAUSE -> lifecycleResumed = false
                 else -> Unit
             }
         }
         lifecycle.addObserver(observer)
-        appInForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        lifecycleResumed = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    // No autonomous turn or audio activation beneath branding or before layout.
+    val appInForeground = lifecycleResumed && startupInteractive
     // Preserve this long-standing preference filename for QA install-over updates.
     // Changing it would strand existing local wins and match checkpoints.
     val prefs = startup.prefs
@@ -418,9 +427,6 @@ private fun CrossroadsApp(
     DisposableEffect(audio) { onDispose { audio.close() } }
     // Preparation may happen beneath branding; neither music nor effects may
     // acquire focus or become audible until presentation has finished.
-    LaunchedEffect(audio, brandingFinished, appInForeground) {
-        audio.setForeground(brandingFinished && appInForeground)
-    }
     DisposableEffect(audio, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) audio.setForeground(false)
@@ -429,7 +435,11 @@ private fun CrossroadsApp(
         onDispose { lifecycle.removeObserver(observer) }
     }
     var musicVolume by remember { mutableFloatStateOf(startup.settings.musicVolume) }
-    LaunchedEffect(audio, sfxVolume, musicVolume) { audio.setVolumes(sfxVolume, musicVolume) }
+    LaunchedEffect(audio, sfxVolume, musicVolume, appInForeground) {
+        // Apply restored gain before the first opportunity to acquire focus.
+        audio.setVolumes(sfxVolume, musicVolume)
+        audio.setForeground(appInForeground)
+    }
     val haptics = LocalHapticFeedback.current
     var touchFeedback by remember {
         mutableStateOf(startup.settings.touchFeedback)
@@ -1108,7 +1118,7 @@ private fun CrossroadsApp(
     }
     // A real game viewport hides Android system chrome during an active match.
     // The home / lobby / dialogs retain their normal app presentation.
-    val matchIsImmersive = game != null && lanScreen == LanScreen.NONE
+    val matchIsImmersive = startupInteractive && game != null && lanScreen == LanScreen.NONE
     DisposableEffect(matchIsImmersive, context) {
         val activity = context as ComponentActivity
         val controller = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
