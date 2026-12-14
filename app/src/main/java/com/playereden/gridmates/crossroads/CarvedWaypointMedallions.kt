@@ -55,10 +55,30 @@ internal fun DrawScope.drawCarvedStartFinishBase(
         center = center + Offset(0f, radius * 0.26f)
     )
     drawCircle(Color(0xFF493D30), radius = radius * 1.05f, center = center)
-    drawCircle(if (isFinish) Color(0xFFD3AE63) else Color(0xFFA88A58),
-        radius = radius * 0.98f, center = center)
-    drawCircle(Color(0xFFEEE0BD), radius = radius * 0.84f, center = center)
-    drawCircle(paint, radius = radius * 0.66f, center = center)
+    // A beveled timber/brass rim, lit from the same upper-left direction
+    // as the scenery. Keep every layer within the established footprint.
+    drawCircle(
+        brush = androidx.compose.ui.graphics.Brush.linearGradient(
+            colors = if (isFinish) listOf(Color(0xFFF2D490), Color(0xFFC39A51), Color(0xFF79532E))
+                else listOf(Color(0xFFE0C799), Color(0xFFA88A58), Color(0xFF6A5034)),
+            start = center - Offset(radius, radius),
+            end = center + Offset(radius, radius)
+        ), radius = radius * .98f, center = center
+    )
+    drawCircle(Color(0xFFEEE0BD), radius = radius * .84f, center = center)
+    drawCircle(
+        brush = androidx.compose.ui.graphics.Brush.radialGradient(
+            colors = listOf(paint, if (isFinish) Color(0xFF95622F) else Color(0xFF36583E)),
+            center = center - Offset(radius * .24f, radius * .24f),
+            radius = radius * .92f
+        ), radius = radius * .66f, center = center
+    )
+    // A fine reflected highlight describes the raised rim, not a new space.
+    drawArc(Color(0xFFFFF0CF).copy(alpha = .72f), startAngle = 195f,
+        sweepAngle = 100f, useCenter = false,
+        topLeft = center - Offset(radius * .92f, radius * .92f),
+        size = androidx.compose.ui.geometry.Size(radius * 1.84f, radius * 1.84f),
+        style = Stroke(width = radius * .045f, cap = StrokeCap.Round))
     drawCircle(
         Color(0xFFFFF5D9).copy(alpha = 0.91f),
         radius = radius * 0.72f,
