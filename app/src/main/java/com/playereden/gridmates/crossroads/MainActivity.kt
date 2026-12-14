@@ -2668,7 +2668,12 @@ private fun BoardCanvas(
     val focusedOffset = CrossroadsPiecePlacement.offset(
         focusedRank.coerceAtLeast(0), focusedGroup.size.coerceAtLeast(1), gamePieceScale
     )
-    val paintedPawn = worldFrame.position(active.x, active.y) + focusedOffset
+    val focusedAnchor = worldFrame.position(active.x, active.y)
+    val focusedShift = if (!immersiveWorld) CrossroadsPiecePlacement.edgeShift(
+        focusedAnchor, focusedGroup.size.coerceAtLeast(1), gamePieceScale,
+        viewportWidth, viewportHeight
+    ) else Offset.Zero
+    val paintedPawn = focusedAnchor + focusedOffset + focusedShift
     val actualTranslation = if (immersiveWorld && animateTokens &&
         cameraMode == BoardCameraMode.FOLLOW && state.phase != Phase.FINISHED &&
         topOverlayPx > 0f && bottomOverlayPx > 0f) {
@@ -3161,11 +3166,20 @@ private fun BoardCanvas(
                 }
                 val rank = group.indexOf(i)
                 val offset = CrossroadsPiecePlacement.offset(rank, group.size, gamePieceScale)
-                val marker = Offset(
-                    left + displayed[i].x * drawWidth + offset.x,
-                    top + displayed[i].y * drawHeight + offset.y -
-                        BoardMotionAccent.hopOffsetPx(hopProgress[i].value, gamePieceScale)
-                )
+                val anchor = Offset(left + displayed[i].x * drawWidth,
+                    top + displayed[i].y * drawHeight)
+                // Full-map/compact view only: keep a shared cluster visible,
+                // without pulling live travelers off their authored trail.
+                val shift = if (!immersiveWorld) {
+                    val clusterAnchor = group.map { displayed[it] }.let { points ->
+                        Offset(left + points.map { it.x }.average().toFloat() * drawWidth,
+                            top + points.map { it.y }.average().toFloat() * drawHeight)
+                    }
+                    CrossroadsPiecePlacement.edgeShift(clusterAnchor, group.size,
+                        gamePieceScale, size.width, size.height)
+                } else Offset.Zero
+                val marker = anchor + offset + shift - Offset(0f,
+                    BoardMotionAccent.hopOffsetPx(hopProgress[i].value, gamePieceScale))
                 val highlighted = i == highlightedSeat
                 // Besides the end-of-move ripple, gently signal EACH actual
                 // authored space as the character hops onto it. No additional
