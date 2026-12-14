@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture all three courses from the immutable QA2305 atlas candidate."""
+"""Capture all three courses from the immutable QA2308 atlas candidate."""
 import hashlib
 import json
 import os
@@ -19,7 +19,7 @@ EVIDENCE.mkdir(exist_ok=True)
 SIGNER = "75cc3c896247d71fbd51f7a3ed41f90c8218a8a5a70df8c0f6b494b5cc23d419"
 ATLAS = "assets/art/v1/environment_atlas_v2.png"
 ATLAS_SHA = "af0763732805ac85c2eba4ac17184c03bd2354248adbd4ad0a7e8264b929a4c1"
-BUILDS = [("next", 2305, "ff467a510d6ea1ad7e39781f52cf6fb1c6d90438")]
+BUILDS = [("next", 2308, "234ee751b4acd1cb93b8671b9f937a1914e3a128")]
 
 def call(*args, timeout=120):
     result = subprocess.run(args, text=True, capture_output=True,

@@ -17,11 +17,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Download immutable QA2305 atlas candidate
+      - name: Download immutable QA2308 atlas candidate
         uses: actions/download-artifact@v4
         with:
-          run-id: "49408200561"
-          name: Crossroads-Android-QA-2305-ff467a510d6ea1ad7e39781f52cf6fb1c6d90438
+          run-id: "49411043230"
+          name: Crossroads-Android-QA-2308-234ee751b4acd1cb93b8671b9f937a1914e3a128
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: qa-archives/next
       - name: Prepare APK verification and screenshot script
