@@ -1,0 +1,2 @@
+# Crossroads V2 production intake
+Candidate runtime derivatives only; originals retained privately. Vegetation archive: 526931 bytes, expected SHA-256 691d8a6fed71209ea31ce61bc48cf0f3b5d92b5bb90c7296775488ed8275f551. Four owner-reviewed 512x512 RGBA sprites. ZIP intake is not runtime integration. Verify bytes, internal manifest, PNG alpha and padding in independent CI before unpacking to runtime asset path. Keep V1 intact.
