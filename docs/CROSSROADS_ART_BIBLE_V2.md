@@ -1,6 +1,10 @@
 # GridMates: Crossroads — Art Bible V2
-Version 0.2 / December 14, 2026 / owner-approved style direction; individual production anchors pending.
+Version 0.3 / December 14, 2026 / owner-approved style direction; individual production anchors pending.
 Read with CROSSROADS_VISUAL_REDEVELOPMENT_V2.md and CROSSROADS_CURRENT_HANDOFF.md. No signing/publication.
+
+## V2.2 — Owner-selected canonical environment master (December 14, 2026)
+Owner explicitly selected the uploaded GridMates Woodland Adventure Icons.webp as the master visual reference. Original 1254x1254 RGBA WebP, 255800 bytes, SHA256 beffca511143731225d337af33b3124dd56b3729de1e976eca5f0204aa7c6047 computed directly from uploaded bytes; private Drive upload metadata independently matched size and hash. Alpha range 0–255 verified; no claim that individual edges or crops are production-ready. Private locator kept out of public Git. Reference generation 0894e5fc-b08f-4606-8afa-632cf5fa12ad; use owner-supplied exact file as master, not subsequent concept collages.
+Production: generate one small related family at a time, using this exact master and Sudoku canonical icons. No labels, UI, decorative sheet framing, baked checkerboard, or scenery background. Generous transparent gutters, no subject touching cell edges, uniform optical mass within family, preserve full silhouettes and inspect alpha at 100% and on light/dark/green backgrounds. Export lossless RGBA PNGs with stable IDs, at least 8% transparent padding as starting guideline; preserve intentional antialiasing, reject stray pixels/halos and clipped contours; verify each crop at real game scale. No arbitrary upscaling as substitute for source quality. Keep master unchanged. Use integrated scenery where appropriate; test true overhead readability before locking runtime camera. Start with trees and shrubs, then ground details, buildings, crossings/water, travelers, markers and UI. Owner authorizes full visual rebuild and targeted functional refinements if needed; preserve existing mechanics and saves unless a specific justified change is documented. Individual runtime assets remain HOLD.
 
 ## Binding owner direction — December 14, 2026 (V2.1)
 
