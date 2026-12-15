@@ -2084,26 +2084,28 @@ private fun CrossroadsApp(
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize()
-                        .background(Cream)
+                        .background(TabletopMaterials.walnut)
                         .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("FULL MAP", color = Bark, fontWeight = FontWeight.Bold,
+                            Text("FULL MAP", color = TabletopMaterials.brass, fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.labelSmall)
-                            Text(CrossroadsCourse.title(board.id), color = Forest,
+                            Text(CrossroadsCourse.title(board.id), color = Color(0xFFFFF5DA),
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium)
                         }
-                        TabletopUtilityButton("Close", { inspectBoard = false },
-                            modifier = Modifier.width(100.dp))
+                        TextButton(onClick = { inspectBoard = false },
+                            modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text("Close", color = Color(0xFFFFF5DA))
+                        }
                     }
                     BoxWithConstraints(
                         modifier = Modifier.weight(1f).fillMaxWidth()
-                            .background(Color(0xFFEAE1CA), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .background(Color(0xFF302D26), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                             .padding(4.dp)
                             .clipToBounds(),
                         contentAlignment = Alignment.Center
@@ -2132,13 +2134,10 @@ private fun CrossroadsApp(
                     }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = Color(0xFFEAE1CA), shape = MaterialTheme.shapes.medium,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, TabletopMaterials.brass)
+                        color = Color.Transparent, shape = MaterialTheme.shapes.medium
                     ) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("Landing spaces", fontWeight = FontWeight.SemiBold,
-                            style = MaterialTheme.typography.labelMedium, color = Forest)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("Hazard" to Color(0xFFA15B24), "Shelter" to Color(0xFF426B44),
                                 "Mischief" to Color(0xFF76518E)).forEach { (label, tint) ->
@@ -2146,12 +2145,12 @@ private fun CrossroadsApp(
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Box(Modifier.size(12.dp).background(tint,
                                         androidx.compose.foundation.shape.CircleShape))
-                                    Text(label, style = MaterialTheme.typography.bodySmall, color = Bark)
+                                    Text(label, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFF5DA))
                                 }
                             }
                         }
                         Text("Pinch to inspect · drag to explore",
-                            style = MaterialTheme.typography.labelSmall, color = Bark)
+                            style = MaterialTheme.typography.labelSmall, color = Color(0xFFDCC99E))
                     }
                     }
                     TabletopPrimaryActionButton(
