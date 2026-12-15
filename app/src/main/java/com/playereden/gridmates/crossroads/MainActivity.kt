@@ -408,6 +408,7 @@ private fun CrossroadsApp(
     // The start timestamp is persisted, unlike elapsedRealtime().
     var showJournal by remember(game) { mutableStateOf(false) }
     var showMatchOptions by remember(game) { mutableStateOf(false) }
+    var inspectedSeat by remember(game) { mutableStateOf<Int?>(null) }
     var showGuide by remember(game) { mutableStateOf(false) }
     var showResults by remember(game) { mutableStateOf(false) }
     var resultsPresented by remember(game) { mutableStateOf(false) }
@@ -1368,6 +1369,7 @@ private fun CrossroadsApp(
                         active = isFocused,
                         shielded = player.shield,
                         status = seatStatus,
+                        onOpenDetails = { inspectedSeat = i },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -2160,6 +2162,43 @@ private fun CrossroadsApp(
                         onClick = { inspectBoard = false },
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+            }
+        }
+        inspectedSeat?.let { seat ->
+            state.players.getOrNull(seat)?.let { player ->
+                val focused = (if (!turnReady) cameraTrackIndex else state.playerIndex) == seat
+                val status = when {
+                    state.phase == Phase.FINISHED -> OfflineOpponentPreview.finishedStatus(
+                        state.winnerIndex == seat, board.id.endsWith(DecisionLab.V5_SUFFIX),
+                        player.position == board.finish)
+                    focused && !turnReady -> "On the move"
+                    focused -> "Current player"
+                    else -> "Waiting for their turn"
+                }
+                Dialog(onDismissRequest = { inspectedSeat = null }) {
+                    TabletopPanel(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("TRAVELER " + (seat + 1), color = Bark,
+                                style = MaterialTheme.typography.labelMedium)
+                            TabletopSeatPlate(seatIndex = seat, name = displaySeatName(seat),
+                                seatColor = PlayerColors[seat], active = focused,
+                                shielded = player.shield, status = status,
+                                modifier = Modifier.fillMaxWidth())
+                            Text(status, color = Forest, fontWeight = FontWeight.Bold)
+                            Text(if (player.isBot) "Computer traveler" else "Human traveler",
+                                color = Bark, style = MaterialTheme.typography.bodyMedium)
+                            Text(if (player.shield) "Shield ready · blocks one setback" else "No shield active",
+                                color = Bark, style = MaterialTheme.typography.bodyMedium)
+                            if (focused && state.remainingSteps > 0) {
+                                Text("${state.remainingSteps} steps remaining", color = Forest,
+                                    style = MaterialTheme.typography.bodyMedium)
+                            }
+                            TabletopUtilityButton("Close", { inspectedSeat = null },
+                                modifier = Modifier.fillMaxWidth())
+                        }
+                    }
                 }
             }
         }

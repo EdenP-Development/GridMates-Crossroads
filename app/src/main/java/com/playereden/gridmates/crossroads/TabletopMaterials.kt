@@ -2,6 +2,8 @@ package com.playereden.gridmates.crossroads
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -121,10 +123,13 @@ internal fun TabletopSeatPlate(
     status: String,
     modifier: Modifier = Modifier,
     accessibleName: String = name,
-    stackLabel: Boolean = false
+    stackLabel: Boolean = false,
+    onOpenDetails: (() -> Unit)? = null
 ) {
+    val interactionModifier = if (onOpenDetails != null) Modifier.heightIn(min = 48.dp)
+        .clickable(role = Role.Button, onClickLabel = "Player details", onClick = onOpenDetails) else Modifier
     Surface(
-        modifier = modifier.semantics(mergeDescendants = true) {
+        modifier = modifier.then(interactionModifier).semantics(mergeDescendants = true) {
             contentDescription = TabletopMaterials.label(seatIndex, accessibleName, status, shielded)
         },
         color = if (active) Color(0xFF4A674D) else Color(0xFF302D26),
