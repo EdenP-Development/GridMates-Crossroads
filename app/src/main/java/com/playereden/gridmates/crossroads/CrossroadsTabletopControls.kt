@@ -229,6 +229,50 @@ internal fun TabletopPrimaryActionButton(
     }
 }
 
+/** A dedicated roll control: a raised ivory die on a quiet forest tray.
+ * Input remains a single accessible button, with no simulated roll result. */
+@Composable
+internal fun TabletopRollControl(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = CrossroadsTabletopFeedback.scale(pressed && enabled),
+        animationSpec = tween(if (pressed) 65 else 125),
+        label = "roll-control-contact"
+    )
+    Surface(
+        onClick = onClick, enabled = enabled, interactionSource = interactions,
+        modifier = modifier.heightIn(min = 58.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale },
+        shape = RoundedCornerShape(13.dp),
+        color = if (enabled) Color(0xFF385945) else Color(0xFFDCD6C2),
+        border = androidx.compose.foundation.BorderStroke(1.dp,
+            if (enabled) Color(0xFFD4B77A) else Color(0xFFB2A58B)),
+        shadowElevation = if (enabled && !pressed) 3.dp else 0.dp
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(
+                modifier = Modifier.size(42.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = Color(0xFFF6E9D0),
+                shadowElevation = if (pressed) 0.dp else 4.dp
+            ) {
+                Box(contentAlignment = Alignment.Center) { TabletopDieStamp() }
+            }
+            TabletopFittedLabel(text,
+                if (enabled) TabletopLabelPalette.lightInk else TabletopLabelPalette.disabledInk,
+                FontWeight.Bold, enabled, 17.sp, Modifier.weight(1f))
+        }
+    }
+}
+
 /** Compact, tactile secondary action with the same brass and parchment vocabulary. */
 @Composable
 internal fun TabletopUtilityButton(

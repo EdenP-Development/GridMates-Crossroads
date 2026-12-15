@@ -1798,7 +1798,7 @@ private fun CrossroadsApp(
                                         )
                                     }
                                 } else {
-                                    TabletopPrimaryActionButton(
+                                    TabletopRollControl(
                                         text = if (rollingDie) "ROLLING…" else "ROLL THE DIE",
                                         onClick = {
                                             if (turnReady && !rollingDie && game.phase == Phase.ROLL &&
@@ -1816,8 +1816,7 @@ private fun CrossroadsApp(
                                         enabled = !rollingDie && turnReady &&
                                             (lanRole == LanRole.OFFLINE ||
                                                 (lanConnected && !lanPendingAction)),
-                                        modifier = Modifier.fillMaxWidth(),
-                                        withDie = true
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }
