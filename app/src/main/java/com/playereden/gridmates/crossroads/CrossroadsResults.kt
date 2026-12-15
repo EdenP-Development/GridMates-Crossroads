@@ -156,6 +156,7 @@ internal fun CrossroadsResultsContent(
     val winnerFinishNode = winnerIndex?.let { state.players.getOrNull(it)?.position }
     val lastEncounter = state.encounters.lastOrNull()
 
+    var showTravelerDetails by remember { mutableStateOf(false) }
     val victoryArtwork = rememberOptionalCrossroadsArt(CrossroadsArtSlot.RESULT_VICTORY)
     // A short optional visual reveal makes crossing the finish feel conclusive.
     // Compose honors the device's reduced/disabled animator duration scale.
@@ -194,12 +195,12 @@ internal fun CrossroadsResultsContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CrossroadsFinishSeal(Modifier.size(48.dp))
+                CrossroadsFinishSeal(Modifier.size(62.dp))
                 Column(modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         CrossroadsFinishCopy.perspectiveHeadline(displayName(winnerName), localWon),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = Evergreen
                     )
@@ -214,7 +215,7 @@ internal fun CrossroadsResultsContent(
             Image(
                 bitmap = victoryArtwork,
                 contentDescription = null, // Winner and time remain readable text.
-                modifier = Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(12.dp)),
+                modifier = Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Crop
             )
         }
@@ -270,6 +271,12 @@ internal fun CrossroadsResultsContent(
             }
         }
 
+        TabletopUtilityButton(
+            text = if (showTravelerDetails) "Hide traveler details" else "Traveler details",
+            onClick = { showTravelerDetails = !showTravelerDetails },
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (showTravelerDetails) {
         Text("Travelers", style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold, color = Evergreen)
         state.players.forEachIndexed { index, player ->
@@ -306,6 +313,7 @@ internal fun CrossroadsResultsContent(
         }
         Text("Final trail counts exclude retraced steps. They are not finishing positions.",
             style = MaterialTheme.typography.labelSmall, color = Earth)
+        }
         Text("Match time includes pauses and map inspection.",
             style = MaterialTheme.typography.labelSmall, color = Earth)
     }
