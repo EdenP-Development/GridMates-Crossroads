@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
@@ -128,18 +129,33 @@ internal fun TabletopSeatPlate(
 ) {
     val interactionModifier = if (onOpenDetails != null) Modifier.heightIn(min = 48.dp)
         .clickable(role = Role.Button, onClickLabel = "Player details", onClick = onOpenDetails) else Modifier
+    // One restrained turn-change cue; no perpetual pulsing or layout movement.
+    // Compose animation duration scale is respected, and input remains immediate.
+    val activeTint by animateColorAsState(
+        targetValue = if (active) Color(0xFF4A674D) else Color(0xFF302D26),
+        animationSpec = tween(180),
+        label = "seat-turn-tint"
+    )
+    val pawnLift by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = tween(180),
+        label = "seat-token-lift"
+    )
     Surface(
         modifier = modifier.then(interactionModifier).semantics(mergeDescendants = true) {
             contentDescription = TabletopMaterials.label(seatIndex, accessibleName, status, shielded)
         },
-        color = if (active) Color(0xFF4A674D) else Color(0xFF302D26),
+        color = activeTint,
         contentColor = Color(0xFFFFF1D5),
         shape = RoundedCornerShape(10.dp),
         border = if (active) BorderStroke(1.5.dp, Color(0xFFE6CC8E)) else null,
         shadowElevation = if (active) 3.dp else 0.dp
     ) {
         val pawn: @Composable () -> Unit = {
-            Box(contentAlignment = Alignment.Center) {
+            Box(contentAlignment = Alignment.Center,
+                modifier = Modifier.graphicsLayer {
+                    translationY = -1.dp.toPx() * pawnLift
+                }) {
                 Canvas(Modifier.size(26.dp).clearAndSetSemantics { }) {
                     val c = Offset(size.width / 2f, size.height / 2f)
                     val radius = size.minDimension * 0.42f
