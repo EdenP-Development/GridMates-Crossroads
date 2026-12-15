@@ -1,5 +1,5 @@
 # GridMates: Crossroads — Art Bible V2
-Version 0.3 / December 14, 2026 / owner-approved style direction; individual production anchors pending.
+Version 0.4 / December 14, 2026 / owner-approved style direction; individual production anchors pending.
 Read with CROSSROADS_VISUAL_REDEVELOPMENT_V2.md and CROSSROADS_CURRENT_HANDOFF.md. No signing/publication.
 
 ## V2.2 — Owner-selected canonical environment master (December 14, 2026)
@@ -50,3 +50,6 @@ Compare actual files against canonical anchors side by side at real board zoom, 
 
 ## Next action
 Preserve exact V2 concept original and receipt, obtain owner anchor-direction choice, then produce a single Brookside vertical slice using actual graph and approved art grammar. Do not mass generate all courses yet. Update bible only on material decisions; no duplicate reporting bureaucracy.
+
+## V2.3 — METT-TC functional UI (2026-12-15)
+Owner accepts native components where they fit the canonical style; no asset quota. Use small focused batches and actual Sudoku/Crossroads references. UI-01 first sheet 981bb4e0 selected; UI-02 b4accd4c, UI-03 00d6e6b3, UI-04 857db50e, UI-05 6774b62d visually favored, not runtime accepted. UI-06 1424a220 is reference-only for assembled dynamic controls. Use native slider/toggle/progress/page count/tab semantics and render matching colors/geometry; add isolated art only where justified by actual screen comparisons. Static controls, fake values, baked labels are rejected. Asset state/crop/alpha/scaling and live interaction must pass separately. Next: preserve existing approved originals before more generation, process individual needed assets, then test Brookside vertical slice. No runtime changes or signing.
