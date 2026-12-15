@@ -158,9 +158,9 @@ internal fun RouteChoiceSummary(label: String, description: String, risk: String
             Text(
                 label,
                 modifier = Modifier.weight(1f),
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = PineInk,
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.titleSmall
             )
             Surface(
                 color = accent.copy(alpha = 0.12f),
@@ -170,9 +170,12 @@ internal fun RouteChoiceSummary(label: String, description: String, risk: String
                     name, color = accent,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
                 )
             }
+            Text("›", color = accent, fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clearAndSetSemantics { })
         }
         if (distance != null) {
             Text(distance.label(), color = PineInk,

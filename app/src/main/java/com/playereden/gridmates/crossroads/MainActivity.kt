@@ -1929,18 +1929,25 @@ private fun CrossroadsApp(
                                 vertical = if (compactRouteSheet) 10.dp else 16.dp),
                             verticalArrangement = Arrangement.spacedBy(if (compactRouteSheet) 6.dp else 12.dp)
                         ) {
-                            Text(
-                                junction?.title ?: "Choose your path",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = Forest
-                            )
-                            Text(
-                                "${game.availableRoutes().size} paths · ${state.remainingSteps} " +
-                                    "${if (state.remainingSteps == 1) "step" else "steps"} left",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Bark
-                            )
+                            Row(Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(junction?.title ?: "Choose your path",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold, color = Forest)
+                                    Text("${game.availableRoutes().size} paths",
+                                        style = MaterialTheme.typography.bodySmall, color = Bark)
+                                }
+                                Surface(color = Color(0xFFE1E8D4),
+                                    shape = MaterialTheme.shapes.medium) {
+                                    Text("${state.remainingSteps} " +
+                                        if (state.remainingSteps == 1) "step left" else "steps left",
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold, color = Forest)
+                                }
+                            }
                             Column(
                                 modifier = Modifier.fillMaxWidth()
                                     .weight(1f, fill = false)
@@ -1967,6 +1974,7 @@ private fun CrossroadsApp(
                                         enabled = turnReady,
                                         interactionSource = routeInteraction,
                                         modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)
+                                            .semantics { contentDescription = "Take this path: ${choice?.label ?: route.id}" }
                                             .graphicsLayer { scaleX = routeScale; scaleY = routeScale },
                                         shape = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
                                         color = if (routePressed && turnReady) Color(0xFFE1D6B9)
@@ -1979,7 +1987,7 @@ private fun CrossroadsApp(
                                     ) {
                                         Column(
                                             modifier = Modifier.fillMaxWidth().padding(
-                                                horizontal = 14.dp, vertical = 13.dp
+                                                horizontal = 12.dp, vertical = 10.dp
                                             ),
                                             verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
@@ -1998,15 +2006,7 @@ private fun CrossroadsApp(
                                                 risk = choice?.risk,
                                                 distance = if (game.playtestRules) null else routeDistances[route.id]
                                             )
-                                            if (turnReady) {
-                                                Row(Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.End,
-                                                    verticalAlignment = Alignment.CenterVertically) {
-                                                    Text("Take this path  ›",
-                                                        color = Forest, fontWeight = FontWeight.Bold,
-                                                        style = MaterialTheme.typography.labelMedium)
-                                                }
-                                            }
+
                                         }
                                     }
                                 }
