@@ -177,7 +177,7 @@ private fun HomeCourseCard(id: String, label: String, selected: Boolean,
         shadowElevation = if (pressed) 1.dp else if (selected) 5.dp else 2.dp
     ) {
         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(if (featured) 112.dp else if (compact) 44.dp else 40.dp)
+            Box(Modifier.fillMaxWidth().height(if (featured) 132.dp else if (compact) 62.dp else 48.dp)
                 .clip(MaterialTheme.shapes.small)) {
                 if (art != null) {
                     Image(art, contentDescription = null, modifier = Modifier.fillMaxSize(),
@@ -363,7 +363,7 @@ internal fun CrossroadsHomeScreen(
                 )
             }
         }
-        HomeSectionHeading("PLAY")
+        HomeSectionHeading("Your adventure")
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -386,12 +386,13 @@ internal fun CrossroadsHomeScreen(
             else "You and ${seats - 1} ${if (seats == 2) "AI opponent" else "AI opponents"} · offline",
             style = MaterialTheme.typography.bodySmall, color = Muted
         )
-        Text("Players", style = MaterialTheme.typography.labelMedium, color = Ink,
-            fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Text("Players", style = MaterialTheme.typography.labelMedium, color = Ink,
+                fontWeight = FontWeight.SemiBold)
             (2..4).forEach { count ->
                 TabletopChoicePill(
                     text = "$count",
@@ -401,11 +402,15 @@ internal fun CrossroadsHomeScreen(
                 )
             }
         }
-        HomeSectionHeading("Choose your course")
-        TabletopUtilityButton(
-            text = if (swipeCourses) "View compact cards" else "Browse swipeable cards",
-            onClick = { swipeCourses = !swipeCourses }, modifier = Modifier.fillMaxWidth()
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Choose your course", modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold, color = Ink)
+            TextButton(onClick = { swipeCourses = !swipeCourses },
+                modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (swipeCourses) "Compact cards" else "Browse cards", color = Ink)
+            }
+        }
         // Preserve the familiar three-card row at ordinary text sizes.
         // Give each course a full-width target when text would crowd the row.
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -486,7 +491,7 @@ internal fun CrossroadsHomeScreen(
         )
         // The menu's next decision is Start. All secondary controls are
         // reachable but no longer make its first screen a long settings form.
-        HomeSectionHeading("More ways to play")
+        HomeSectionHeading("At the lodge")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TabletopUtilityButton(
                 text = "How to play", onClick = { showGuide = true },
