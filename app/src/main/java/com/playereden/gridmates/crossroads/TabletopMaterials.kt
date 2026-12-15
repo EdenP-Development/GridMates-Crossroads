@@ -235,8 +235,8 @@ internal fun TabletopActionTile(
         animationSpec = tween(95),
         label = "tabletop-tile-contact"
     )
-    val bg = if (warm) Color(0xFFD4AE68) else Color(0xFF3D624A)
-    val ink = if (warm) Color(0xFF30291F) else Color(0xFFFFF3D6)
+    val bg = if (warm) Color(0xFFD4AE68) else TabletopLabelPalette.darkPaper
+    val ink = if (warm) TabletopLabelPalette.darkInk else TabletopLabelPalette.lightInk
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -247,7 +247,7 @@ internal fun TabletopActionTile(
         color = if (enabled) bg else Color(0xFFD5CEBC),
         border = BorderStroke(2.dp,
             if (enabled) TabletopMaterials.brass else Color(0xFFB2A58B)),
-        shadowElevation = if (enabled) 2.dp else 0.dp
+        shadowElevation = if (!enabled) 0.dp else if (pressed) 1.dp else 3.dp
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -260,12 +260,10 @@ internal fun TabletopActionTile(
                 Text(title, color = if (enabled) ink else Color(0xFF786C59),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                    textAlign = TextAlign.Center)
                 Text(detail, color = if (enabled) ink else Color(0xFF786C59),
                     style = MaterialTheme.typography.labelSmall,
-                    textAlign = TextAlign.Center, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis)
+                    textAlign = TextAlign.Center)
             }
         }
     }

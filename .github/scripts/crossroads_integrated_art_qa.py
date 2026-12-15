@@ -40,9 +40,22 @@ def sha256(path):
 
 
 def tree():
-    adb("shell", "uiautomator", "dump", "/sdcard/crossroads-window.xml")
-    xml = adb("shell", "cat", "/sdcard/crossroads-window.xml")
-    return ET.fromstring(xml)
+    # UIAutomator may report a transient idle-state error without writing a
+    # file. Never reuse a stale dump or treat missing XML as a passing check.
+    remote = "/sdcard/crossroads-window.xml"
+    last_error = None
+    for attempt in range(4):
+        try:
+            adb("shell", "rm", "-f", remote)
+            adb("shell", "uiautomator", "dump", remote, timeout=45)
+            xml = adb("shell", "cat", remote, timeout=15)
+            return ET.fromstring(xml)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired,
+                ET.ParseError) as error:
+            last_error = error
+            print("UI XML retrieval retry", attempt + 1, repr(error), flush=True)
+            time.sleep(2)
+    raise AssertionError("Unable to retrieve fresh Android window XML") from last_error
 
 
 def label_of(node):
