@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture redesigned home and all three courses from immutable QA2335."""
+"""Capture redesigned home and all three courses from immutable QA2342."""
 import hashlib
 import json
 import os
@@ -19,7 +19,7 @@ EVIDENCE.mkdir(exist_ok=True)
 SIGNER = "75cc3c896247d71fbd51f7a3ed41f90c8218a8a5a70df8c0f6b494b5cc23d419"
 ATLAS = "assets/art/v1/environment_atlas_v2.png"
 ATLAS_SHA = "af0763732805ac85c2eba4ac17184c03bd2354248adbd4ad0a7e8264b929a4c1"
-BUILDS = [("next", 2335, "bf5dbc27be6a5cca94ac76b48bc91699be9f31c7")]
+BUILDS = [("next", 2342, "b60508a81791e39b3a305bf5870a6fdc5b9f9ba1")]
 
 def call(*args, timeout=120):
     result = subprocess.run(args, text=True, capture_output=True,
@@ -214,6 +214,14 @@ for name, label, expected_board in [
     assert state["boardId"].startswith(expected_board), state["boardId"]
     capture_pair(name, screens)
     assert checkpoint_hash() == saved
+    if name == "brookside":
+        tap_required("Player 1,")
+        assert visible("TRAVELER 1"), "Traveler details did not open"
+        screens["traveler_details"] = capture("traveler_details")
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
+        assert not visible("TRAVELER 1"), "Traveler details did not close"
+        assert checkpoint_hash() == saved, "Traveler inspection changed saved match"
     (EVIDENCE / "atlas_v2_review.json").write_text(json.dumps({
         "status": "CAPTURED_FOR_VISUAL_REVIEW",
         "candidate": receipt,
@@ -222,5 +230,5 @@ for name, label, expected_board in [
         "real_device_accepted": False,
         "human_art_approved": False
     }, indent=2) + "\n")
-assert len(screens) == 7
-print("UI-14A: home and six actual board captures; visual approval pending")
+assert len(screens) == 8
+print("UI-14E: home, traveler inspection and six actual board captures; visual approval pending")
