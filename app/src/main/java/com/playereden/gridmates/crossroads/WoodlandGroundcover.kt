@@ -74,13 +74,24 @@ internal fun DrawScope.drawWoodlandGroundcover(
         val c = Offset(left+p.x*width,top+p.y*height)
         val r = p.radius*unit
         val ink = if (p.kind < 2) forestGroundInk else meadowGroundInk
+        // Low, irregular contact bed adds depth to existing safe patches.
+        // No extra placement, marker-like circles or new route obstructions.
+        drawOval(ink.copy(alpha = .14f),
+            topLeft = c + Offset(-r * .83f, r * .24f),
+            size = androidx.compose.ui.geometry.Size(r * 1.8f, r * .55f))
         for (j in 0..2) {
             val d = (j-1)*r*.46f
+            val lean = if (p.kind % 2 == 0) -.13f else .13f
             val foot = c+Offset(d,r*.44f)
-            val tip = c+Offset(d*1.65f,-r*(.50f+j%2*.22f))
+            val tip = c+Offset(d*1.65f+r*lean,-r*(.50f+j%2*.22f))
             drawLine(ink,foot,tip,r*.20f,StrokeCap.Round)
             drawLine(groundHighlight,tip,
                 tip+Offset(r*.24f,r*.22f),r*.25f,StrokeCap.Round)
+            if (p.kind == 1 && j != 1) {
+                drawLine(ink, foot + (tip-foot)*.48f,
+                    foot + (tip-foot)*.64f + Offset(r*.33f, -r*.08f),
+                    r*.17f, StrokeCap.Round)
+            }
             if (p.kind == 3) {
                 drawCircle(groundFlower,r*.19f,tip)
             }
