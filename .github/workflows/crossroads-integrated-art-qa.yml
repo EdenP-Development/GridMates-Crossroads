@@ -17,11 +17,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Download immutable QA2308 atlas candidate
+      - name: Download immutable QA2335 redesigned candidate
         uses: actions/download-artifact@v4
         with:
-          run-id: "49411043230"
-          name: Crossroads-Android-QA-2308-234ee751b4acd1cb93b8671b9f937a1914e3a128
+          run-id: "49445283281"
+          name: Crossroads-Android-QA-2335-bf5dbc27be6a5cca94ac76b48bc91699be9f31c7
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: qa-archives/next
       - name: Prepare APK verification and screenshot script
@@ -41,7 +41,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Capture live and full-map views of all three courses
+      - name: Capture home, live and full-map views of all three courses
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -55,7 +55,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Crossroads-ART05-atlas-v2-review-${{ github.sha }}
+          name: Crossroads-UI14A-QA2335-review-${{ github.sha }}
           path: |
             qa-evidence/*.png
             qa-evidence/*.json

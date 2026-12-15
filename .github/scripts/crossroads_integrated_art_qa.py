@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture all three courses from the immutable QA2308 atlas candidate."""
+"""Capture redesigned home and all three courses from immutable QA2335."""
 import hashlib
 import json
 import os
@@ -19,7 +19,7 @@ EVIDENCE.mkdir(exist_ok=True)
 SIGNER = "75cc3c896247d71fbd51f7a3ed41f90c8218a8a5a70df8c0f6b494b5cc23d419"
 ATLAS = "assets/art/v1/environment_atlas_v2.png"
 ATLAS_SHA = "af0763732805ac85c2eba4ac17184c03bd2354248adbd4ad0a7e8264b929a4c1"
-BUILDS = [("next", 2308, "234ee751b4acd1cb93b8671b9f937a1914e3a128")]
+BUILDS = [("next", 2335, "bf5dbc27be6a5cca94ac76b48bc91699be9f31c7")]
 
 def call(*args, timeout=120):
     result = subprocess.run(args, text=True, capture_output=True,
@@ -64,6 +64,7 @@ def touch_bounds(node):
 def tap_required(label):
     for _ in range(8):
         ui = tree()
+        # Do not dismiss application crashes or ANRs.
         # Dismiss only the system's harmless first-use immersive-mode hint,
         # never a crash or ANR, and never a gameplay confirmation.
         for node in ui.iter("node"):
@@ -149,7 +150,8 @@ def verify_build(folder, code, source):
 
 
 def launch():
-    adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+    result = adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+    assert "Status: ok" in result, result
     time.sleep(4)
 
 
@@ -167,7 +169,7 @@ def capture_pair(prefix, screens):
     tap_required("Full map")
     time.sleep(2)
     screens[prefix + "_full_map"] = capture(prefix + "_full_map")
-    tap_required("BACK TO THE TRAIL")
+    tap_required("Close")
     time.sleep(2)
     screens[prefix + "_live"] = capture(prefix + "_live")
 
@@ -185,6 +187,9 @@ for name, label, expected_board in [
     adb("shell", "am", "force-stop", PKG)
     assert "Success" in adb("shell", "pm", "clear", PKG)
     launch()
+    if name == "brookside":
+        assert visible("START RACE")
+        screens["home"] = capture("home")
     tap_required(label)
     tap_required("START RACE")
     time.sleep(4)
@@ -204,5 +209,5 @@ for name, label, expected_board in [
         "real_device_accepted": False,
         "human_art_approved": False
     }, indent=2) + "\n")
-assert len(screens) == 6
-print("ART-05: six actual board captures; visual approval pending")
+assert len(screens) == 7
+print("UI-14A: home and six actual board captures; visual approval pending")
