@@ -449,6 +449,7 @@ private fun CrossroadsApp(
     if (showAudioSettings) {
         val musicState = audio.musicState
         var showTracks by remember { mutableStateOf(false) }
+        var showPlaybackModes by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showAudioSettings = false },
             containerColor = Cream,
@@ -515,7 +516,19 @@ private fun CrossroadsApp(
                             }
                         }
                     }
-                    Text("Playback mode", style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Playback mode", color = Forest,
+                                style = MaterialTheme.typography.labelMedium)
+                            Text(musicState.mode.label, color = Bark,
+                                style = MaterialTheme.typography.bodyMedium)
+                        }
+                        TextButton(onClick = { showPlaybackModes = !showPlaybackModes },
+                            modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(if (showPlaybackModes) "Hide" else "Change", color = Forest)
+                        }
+                    }
+                    if (showPlaybackModes) {
                     Column(Modifier.selectableGroup()) {
                         SoundtrackMode.values().forEach { mode ->
                             Row(
@@ -534,7 +547,10 @@ private fun CrossroadsApp(
                             }
                         }
                     }
+                    }
                     HorizontalDivider()
+                    Text("Volume & feedback", color = Forest, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLarge)
                     Text("Music · ${(musicVolume * 100).toInt()}%")
                     Slider(value = musicVolume,
                         modifier = Modifier.semantics { contentDescription = "Music volume" },
@@ -2045,7 +2061,13 @@ private fun CrossroadsApp(
             AlertDialog(
                 onDismissRequest = { showJournal = false },
                 containerColor = Cream,
-                title = { Text("Journey journal", color = Forest) },
+                title = {
+                    Column {
+                        Text("Journey journal", color = Forest, fontWeight = FontWeight.Bold)
+                        Text("${state.encounters.size} recorded encounters · newest first",
+                            color = Bark, style = MaterialTheme.typography.labelMedium)
+                    }
+                },
                 text = {
                     Column(
                         modifier = Modifier.fillMaxWidth().heightIn(max = 370.dp)
@@ -2053,26 +2075,34 @@ private fun CrossroadsApp(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         state.encounters.asReversed().forEach { note ->
-                            TabletopPanel(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = TabletopMaterials.paper,
-                                elevation = 0.dp
-                            ) {
-                                Column(
-                                    Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
+                            Row(Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                val tint = when (note.kind) {
+                                    "setback" -> Color(0xFFA15B24)
+                                    "mischief" -> Color(0xFF76518E)
+                                    else -> Color(0xFF426B44)
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(Modifier.size(12.dp).background(tint,
+                                        androidx.compose.foundation.shape.CircleShape))
+                                    Box(Modifier.width(1.dp).height(36.dp)
+                                        .background(tint.copy(alpha = .35f)))
+                                }
+                                Column(Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text("Turn ${note.turn} · ${displayRecordedName(note.actor)}",
                                         style = MaterialTheme.typography.labelSmall, color = Bark)
-                                    Text(note.title, fontWeight = FontWeight.SemiBold, color = Forest)
-                                    Text(displayNarrative(game.presentedEncounter(note).outcome), style = MaterialTheme.typography.bodySmall, color = Bark)
+                                    Text(note.title, fontWeight = FontWeight.Bold, color = Forest)
+                                    Text(displayNarrative(game.presentedEncounter(note).outcome),
+                                        style = MaterialTheme.typography.bodySmall, color = Bark)
                                 }
                             }
                         }
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showJournal = false }) { Text("Back to game") }
+                    TabletopUtilityButton("Back to game", { showJournal = false },
+                        Modifier.fillMaxWidth(), dark = true)
                 }
             )
         }
