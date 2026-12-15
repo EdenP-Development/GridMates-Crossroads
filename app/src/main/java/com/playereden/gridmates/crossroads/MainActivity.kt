@@ -2135,14 +2135,29 @@ private fun CrossroadsApp(
                     }
                     BoxWithConstraints(
                         modifier = Modifier.weight(1f).fillMaxWidth()
-                            .background(Color(0xFF302D26), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                            .padding(4.dp)
+                            .padding(2.dp)
                             .clipToBounds(),
                         contentAlignment = Alignment.Center
                     ) {
                         // Fit the complete square into the actual remaining
                         // space. Pinch/pan belongs only to the map canvas.
                         val mapSide = minOf(maxWidth, maxHeight).coerceAtLeast(1.dp)
+                        // On tall phones use the spare surround as a map-table
+                        // margin, not a second dark rectangular panel.
+                        if (maxHeight - mapSide >= 120.dp) {
+                            Column(
+                                modifier = Modifier.align(Alignment.TopCenter)
+                                    .padding(top = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("COURSE OVERVIEW", color = TabletopMaterials.brass,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold)
+                                Text("Inspect the trails before your next move",
+                                    color = Color(0xFFDCC99E),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                         Surface(
                             modifier = Modifier.size(mapSide),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
