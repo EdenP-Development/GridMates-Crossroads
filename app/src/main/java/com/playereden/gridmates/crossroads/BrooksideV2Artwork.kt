@@ -10,6 +10,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
@@ -45,21 +49,28 @@ private data class Prop(val id: String, val x: Float, val y: Float, val scale: F
 // Provisional authored scenery positions in the same normalized world as the
 // fixed course graph. Gameplay ink and hit targets are rendered afterwards.
 private val props = listOf(
-    Prop("oak", .12f, .12f, .13f), Prop("leafy_shrub", .23f, .18f, .075f),
-    Prop("white_wildflowers", .09f, .36f, .055f),
-    Prop("grass_tuft", .12f, .49f, .055f),
-    Prop("yellow_wildflowers", .18f, .91f, .055f),
-    Prop("berry_bush", .10f, .94f, .07f),
-    Prop("pine", .45f, .12f, .15f), Prop("pine", .55f, .14f, .13f),
-    Prop("oak", .60f, .09f, .12f), Prop("pine", .49f, .91f, .14f),
-    Prop("leafy_shrub", .58f, .93f, .09f),
-    Prop("moss_boulder", .44f, .48f, .06f),
-    Prop("grass_tuft", .34f, .52f, .06f),
-    Prop("cottage", .88f, .12f, .15f), Prop("inn", .94f, .89f, .13f),
-    Prop("watermill", .66f, .91f, .13f),
-    Prop("yellow_wildflowers", .82f, .90f, .07f),
-    Prop("berry_bush", .96f, .65f, .07f)
+    // Meadow: loose groves and small flower clusters, open space near the fork.
+    Prop("oak", .09f, .12f, .15f), Prop("oak", .17f, .09f, .12f),
+    Prop("leafy_shrub", .15f, .18f, .075f), Prop("berry_bush", .24f, .12f, .065f),
+    Prop("white_wildflowers", .09f, .36f, .065f), Prop("yellow_wildflowers", .15f, .39f, .05f),
+    Prop("grass_tuft", .10f, .46f, .05f), Prop("grass_tuft", .17f, .45f, .045f),
+    Prop("yellow_wildflowers", .18f, .91f, .065f), Prop("berry_bush", .10f, .94f, .075f),
+    Prop("white_wildflowers", .24f, .96f, .055f), Prop("grass_tuft", .27f, .89f, .045f),
+    // Forest canopy at upper and lower margins; keep both forks open.
+    Prop("pine", .42f, .08f, .17f), Prop("pine", .51f, .11f, .16f),
+    Prop("oak", .59f, .07f, .16f), Prop("pine", .59f, .18f, .12f),
+    Prop("leafy_shrub", .46f, .18f, .08f), Prop("moss_boulder", .51f, .20f, .06f),
+    Prop("pine", .42f, .94f, .15f), Prop("pine", .49f, .91f, .16f),
+    Prop("oak", .55f, .97f, .14f), Prop("leafy_shrub", .59f, .91f, .09f),
+    Prop("moss_boulder", .44f, .48f, .065f), Prop("grass_tuft", .34f, .52f, .06f),
+    // Village: buildings grouped into recognizable settlement pockets.
+    Prop("cottage", .81f, .09f, .13f), Prop("inn", .92f, .10f, .15f),
+    Prop("berry_bush", .86f, .17f, .065f), Prop("white_wildflowers", .95f, .16f, .05f),
+    Prop("cottage", .91f, .88f, .14f), Prop("watermill", .67f, .93f, .14f),
+    Prop("yellow_wildflowers", .82f, .90f, .07f), Prop("berry_bush", .96f, .65f, .07f),
+    Prop("leafy_shrub", .95f, .96f, .07f), Prop("grass_tuft", .78f, .96f, .05f)
 )
+private val orderedProps = props.sortedBy { it.y }
 
 internal fun DrawScope.drawBrooksideV2(
     images: Map<String, ImageBitmap>, left: Float, top: Float, width: Float, height: Float
@@ -69,12 +80,44 @@ internal fun DrawScope.drawBrooksideV2(
         Color(0xFF91B184), Color(0xFFD4C49A)), startX = left, endX = left + width),
         topLeft = Offset(left, top), size = Size(width, height))
     val unit = min(width, height)
-    props.sortedBy { it.y }.forEach { prop ->
-        val image = images[prop.id] ?: return@forEach
-        val side = (unit * prop.scale).toInt().coerceAtLeast(1)
-        val x = left + prop.x * width - side / 2f
-        val y = top + prop.y * height - side / 2f
-        drawImage(image, dstOffset = IntOffset(x.toInt(), y.toInt()),
-            dstSize = IntSize(side, side), filterQuality = FilterQuality.High)
+    fun at(x: Float, y: Float) = Offset(left + width * x, top + height * y)
+    clipRect(left, top, left + width, top + height) {
+        // Broad, softly feathered terrain pockets, not hard region boundaries.
+        listOf(Triple(.16f, .28f, Color(0xFFDFDEA5)),
+            Triple(.50f, .12f, Color(0xFF587A4D)),
+            Triple(.50f, .93f, Color(0xFF587A4D)),
+            Triple(.88f, .14f, Color(0xFFE8D6A3)),
+            Triple(.88f, .92f, Color(0xFFE8D6A3))).forEach { (x,y,tint) ->
+            val center = at(x,y)
+            drawCircle(brush = Brush.radialGradient(listOf(tint.copy(alpha = .45f),
+                tint.copy(alpha = 0f)), center, unit * .23f), radius = unit * .23f, center = center)
+        }
+        // Quiet deterministic ground flecks; no randomness or per-frame bitmap decode.
+        for (i in 0 until 220) {
+            val x = ((i * 73 + 19) % 997) / 997f
+            val y = ((i * 137 + 41) % 991) / 991f
+            drawCircle(Color(0xFF536C3B).copy(alpha = .08f),
+                radius = unit * (.0012f + (i % 3) * .0006f), center = at(x,y))
+        }
+        // Stream beneath all route ink. Curved banks and nested water tones.
+        val brook = Path().apply {
+            moveTo(at(.31f, -.03f).x, at(.31f, -.03f).y)
+            cubicTo(at(.24f,.31f).x,at(.24f,.31f).y,at(.48f,.41f).x,at(.48f,.41f).y,
+                at(.49f,.62f).x,at(.49f,.62f).y)
+            cubicTo(at(.49f,.78f).x,at(.49f,.78f).y,at(.62f,.82f).x,at(.62f,.82f).y,
+                at(.67f,1.03f).x,at(.67f,1.03f).y)
+        }
+        drawPath(brook, Color(0xFF7B9563), style = Stroke(unit * .073f, cap = StrokeCap.Round))
+        drawPath(brook, Color(0xFF6D9B91), style = Stroke(unit * .054f, cap = StrokeCap.Round))
+        drawPath(brook, Color(0xFF9AC4B2), style = Stroke(unit * .034f, cap = StrokeCap.Round))
+        drawPath(brook, Color(0xFFCCE0C5).copy(alpha = .5f), style = Stroke(unit * .009f, cap = StrokeCap.Round))
+        orderedProps.forEach { prop ->
+            val image = images[prop.id] ?: return@forEach
+            val side = (unit * prop.scale).toInt().coerceAtLeast(1)
+            val x = left + prop.x * width - side / 2f
+            val y = top + prop.y * height - side / 2f
+            drawImage(image, dstOffset = IntOffset(x.toInt(), y.toInt()),
+                dstSize = IntSize(side, side), filterQuality = FilterQuality.High)
+        }
     }
 }
