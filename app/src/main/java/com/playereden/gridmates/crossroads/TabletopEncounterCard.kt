@@ -67,15 +67,15 @@ internal fun TabletopEncounterCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Color(0xFFC7AD76)),
-                    color = Color(0xFFE1D0A9)
+                    border = if (BuildConfig.DEBUG) null else BorderStroke(1.dp, Color(0xFFC7AD76)),
+                    color = if (BuildConfig.DEBUG) Color.Transparent else Color(0xFFE1D0A9)
                 ) {
                     if (artwork != null) {
                         Image(
                             bitmap = artwork,
                             contentDescription = null,
                             modifier = Modifier.size(54.dp),
-                            contentScale = ContentScale.Crop
+                            contentScale = if (BuildConfig.DEBUG) ContentScale.Fit else ContentScale.Crop
                         )
                     } else {
                         Box(
