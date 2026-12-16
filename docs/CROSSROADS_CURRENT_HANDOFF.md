@@ -1,3 +1,15 @@
+# V2 continuity checkpoint — December 16, 2026
+
+**NO SIGN / NO SHIP.** Latest verified runtime source b19bde0affc556c598fa1aead809eea580e93298. PR #126 remains draft; preserve existing signed owner build, saves and release identity.
+
+- All 87 artwork candidates staged and independently verified (run 49694019277); selective runtime imports only.
+- V2-05A 1a71da4: Brookside composition and compact map layout. V2-05B a0a8104: Balance Preview graph-aware scenery. V2-05C fa64152: matte QA trails. V2-05D b19bde0: traveler artwork.
+- Android QA 49708893387, rules 49708893409 (retry following Maven HTTP 429, LL-042), and integrated artwork 49708893312 passed. Integrated artwork workflow targets historical QA2342; current-source native visual acceptance remains outstanding; native workflow skipped.
+- Next: validate actual original UI manifest and integrate six dice faces, then crossings, gameplay controls, traveler details and home. Previous dice source operation did not complete; no dice commit or verified runtime integration.
+- ESIP relevant hub review: 5246caaf2533674aa0c3abd267e2df383cc4a206; LL-001, LL-005, LL-016, LL-042, EDT-09/10 and artwork pipeline. Use authorized development routes; no Codex without owner approval. Hub artwork inventory synchronization remains outstanding. No new infrastructure, regeneration or signing.
+
+Historical handoff follows.
+
 # CURRENT HANDOFF — December 14, 2026 — VISUAL REDEVELOPMENT V2 (owner directed)
 
 **NO SIGN / NO SHIP.** Owner rejected commercial visual readiness after reviewing native QA2342 imagery. Passing CI and earlier implementation checklists are not visual approval. Preserve owner Build 3005 and tested runtime baseline fdf1c95cbd79f4f8b551763a7718d71b9dcdb894; QA2342 merge b60508a81791e39b3a305bf5870a6fdc5b9f9ba1, artifact 16837142979, Android #1342 and Rules #674 passed. Native #24/run 49450227730 passed eight captures, archive 16836164491. Test-only head c7a06e85ce5848f627bc69415e94cda19a5012dd, Android #1343 and Rules #675 passed. No signing initiated. Retain existing public package, certificate, engine, saves, audio, mechanics and offline scope. See [visual redevelopment charter](CROSSROADS_VISUAL_REDEVELOPMENT_V2.md). This supersedes ALL older active instructions below. Previous signing workflow imports historical atlas; must correct and verify packaged artwork before any later signing.
