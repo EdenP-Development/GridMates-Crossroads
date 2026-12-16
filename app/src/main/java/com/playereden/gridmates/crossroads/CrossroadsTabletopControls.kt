@@ -130,7 +130,8 @@ internal fun TabletopChoicePill(
         shape = RoundedCornerShape(13.dp),
         color = Color.Transparent,
         contentColor = ink,
-        shadowElevation = if (pressed) 1.dp else 3.dp
+        shadowElevation = if (BuildConfig.DEBUG) (if (pressed) 0.dp else 1.dp)
+            else (if (pressed) 1.dp else 3.dp)
     ) {
         BoxWithConstraints(contentAlignment = Alignment.Center) {
             val safeInset = (maxWidth * 0.12f).coerceIn(10.dp, 28.dp)
@@ -204,7 +205,8 @@ internal fun TabletopPrimaryActionButton(
         shape = RoundedCornerShape(16.dp),
         color = Color.Transparent,
         contentColor = if (enabled) Color(0xFFFFF5DA) else Color(0xFF786D5A),
-        shadowElevation = if (pressed) 1.dp else 3.dp
+        shadowElevation = if (BuildConfig.DEBUG) (if (pressed) 0.dp else 1.dp)
+            else (if (pressed) 1.dp else 3.dp)
     ) {
         BoxWithConstraints {
             val safeInset = (maxWidth * 0.10f).coerceIn(12.dp, 32.dp)
@@ -253,7 +255,7 @@ internal fun TabletopRollControl(
         color = if (enabled) Color(0xFF385945) else Color(0xFFDCD6C2),
         border = androidx.compose.foundation.BorderStroke(1.dp,
             if (enabled) Color(0xFFD4B77A) else Color(0xFFB2A58B)),
-        shadowElevation = if (enabled && !pressed) 3.dp else 0.dp
+        shadowElevation = if (enabled && !pressed) (if (BuildConfig.DEBUG) 1.dp else 3.dp) else 0.dp
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -262,7 +264,7 @@ internal fun TabletopRollControl(
                 modifier = Modifier.size(42.dp),
                 shape = RoundedCornerShape(10.dp),
                 color = Color(0xFFF6E9D0),
-                shadowElevation = if (pressed) 0.dp else 4.dp
+                shadowElevation = if (pressed || BuildConfig.DEBUG) 0.dp else 4.dp
             ) {
                 Box(contentAlignment = Alignment.Center) { TabletopDieStamp() }
             }
@@ -298,7 +300,8 @@ internal fun TabletopUtilityButton(
         shape = RoundedCornerShape(11.dp),
         color = Color.Transparent,
         contentColor = if (dark) Color(0xFFFFF3D6) else Color(0xFF385945),
-        shadowElevation = if (pressed) 1.dp else 3.dp
+        shadowElevation = if (BuildConfig.DEBUG) (if (pressed) 0.dp else 1.dp)
+            else (if (pressed) 1.dp else 3.dp)
     ) {
         BoxWithConstraints(contentAlignment = Alignment.Center) {
             val safeInset = (maxWidth * 0.10f).coerceIn(10.dp, 28.dp)
