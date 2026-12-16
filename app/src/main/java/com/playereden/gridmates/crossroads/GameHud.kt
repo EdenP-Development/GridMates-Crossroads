@@ -41,7 +41,7 @@ internal fun GameHudTurnStrip(
         modifier = if (onToggleDetails == null) modifier.semantics(mergeDescendants = true) {
             contentDescription = "$moment. $title"
         } else modifier,
-        color = Color(0xFF385945),
+        color = if (BuildConfig.DEBUG) Color(0xFF304C3B) else Color(0xFF385945),
         shape = RoundedCornerShape(10.dp),
         border = null,
         shadowElevation = 0.dp
@@ -59,7 +59,7 @@ internal fun GameHudTurnStrip(
             Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
                 if (onToggleDetails != null) contentDescription = "$moment. $title"
             }, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                Text(moment, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                Text(moment, fontSize = if (BuildConfig.DEBUG) 12.sp else 11.sp, fontWeight = FontWeight.Medium,
                     color = Color(0xFFF0D7A5))
                 Text(title, style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold, color = Color(0xFFFFF7E8),
@@ -69,7 +69,7 @@ internal fun GameHudTurnStrip(
                 TextButton(onClick = onToggleDetails,
                     modifier = Modifier.heightIn(min = 48.dp).semantics {
                         contentDescription = turnDetailsLabel(detailsExpanded)
-                    }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    }, contentPadding = PaddingValues(horizontal = if (BuildConfig.DEBUG) 8.dp else 4.dp)) {
                     Text(if (detailsExpanded) "Hide" else "Details", color = Color(0xFFF8EED7),
                         style = MaterialTheme.typography.labelMedium)
                 }
