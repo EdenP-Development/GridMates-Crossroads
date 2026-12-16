@@ -3003,13 +3003,15 @@ private fun BoardCanvas(
                         // BETA-FEEL-01: raised carved paths give the live board tactile depth.
                         // Render at Canvas resolution, not from a stretched texture.
                         // Original coordinates, route colors and tap hit geometry stay identical.
-                        drawCrossroadsCarvedTrail(
-                            from = from,
-                            to = position(dest),
-                            route = route,
-                            dense = denseBoard,
-                            visibilityScale = roadVisibilityScale
-                        )
+                        // V2 QA: matte woodland paths instead of raised railway-like rails.
+                        // Release and classic map continue using their existing treatment.
+                        if (BuildConfig.DEBUG) {
+                            drawCrossroadsEarthenTrail(from, position(dest), route,
+                                denseBoard, roadVisibilityScale)
+                        } else {
+                            drawCrossroadsCarvedTrail(from, position(dest), route,
+                                denseBoard, roadVisibilityScale)
+                        }
                     } else if (effectiveTrails == CrossroadsTrailStyle.ARTWORK && trailAtlas != null) {
                         // Storybook overview retains its older atlas for A/B review.
                         drawCrossroadsIllustratedTrail(
