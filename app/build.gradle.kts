@@ -64,7 +64,11 @@ val prepareBrooksideV2 = tasks.register("prepareBrooksideV2") {
             "dc6ff2fb6a998b8c426bd3e8d3ef4433fece6a67b46229403372259e1eae4d2b", mapOf(
                 "cottage.png" to "2c14885e96928c46e3b131cde62ce115a4917a6d7abe0eb58cc183671c252137",
                 "watermill.png" to "cbc92ac743a511b5953452e306e934f196f92882adcd000f8445f34726885966",
-                "inn.png" to "e705437f52fc05cbcf362c5453cda2c41fee63d5e9da377464dcb71ef76968c0"))
+                "inn.png" to "e705437f52fc05cbcf362c5453cda2c41fee63d5e9da377464dcb71ef76968c0",
+                "traveler_fox.png" to "f6db6b2c5489be84a7802a09e7fa09df7706fdfdcd26af1e70921a0ac8e590d3",
+                "traveler_owl.png" to "565e7e00b600562410b13f1b97a5297706a4646734292995a2abea8f0f3d8e2b",
+                "traveler_rabbit.png" to "d5a4870383bc6b1d247107863bf5613bc452dd9c0a5094925489b7616ad18837",
+                "traveler_badger.png" to "b2eaa886ab6c9ed029db243f04c15ca62d514c890161416f453b226abaad1d7a"))
     }
 }
 

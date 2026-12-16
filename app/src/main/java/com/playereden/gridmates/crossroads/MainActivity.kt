@@ -2469,7 +2469,9 @@ private fun BoardCanvas(
     val woodlandTokenAtlas = rememberOptionalCrossroadsArt(
         if (visualProfile.woodlandPieces) CrossroadsArtSlot.TOKEN_ATLAS else null
     )
-    val showWoodlandTokens = visualProfile.woodlandPieces && woodlandTokenAtlas != null
+    val v2Travelers = rememberV2Travelers(BuildConfig.DEBUG && visualProfile.woodlandPieces)
+    val showWoodlandTokens = visualProfile.woodlandPieces &&
+        (woodlandTokenAtlas != null || v2Travelers.size == 4)
     val markerAtlas = rememberOptionalCrossroadsArt(
         if (visualProfile.illustratedMarkers &&
             boardLook == CrossroadsBoardLook.ILLUSTRATED)
@@ -3330,12 +3332,14 @@ private fun BoardCanvas(
                 )
                 // Local art lives only inside this token's colored/rimmed seat.
                 // Game-state positions, seat index, and readable number stay authoritative.
-                if (drawWoodlandPortraits && woodlandTokenAtlas != null && i < 4) {
-                    val diameter = (tokenRadius * 1.88f).toInt().coerceAtLeast(1)
+                if (drawWoodlandPortraits && i < 4 && (v2Travelers.size == 4 || woodlandTokenAtlas != null)) {
+                    val v2 = v2Travelers.getOrNull(i)
+                    val image = v2 ?: requireNotNull(woodlandTokenAtlas)
+                    val diameter = (tokenRadius * if (v2 != null) 2.35f else 1.88f).toInt().coerceAtLeast(1)
                     drawImage(
-                        image = woodlandTokenAtlas,
-                        srcOffset = IntOffset(i * 128, 0),
-                        srcSize = IntSize(128, 128),
+                        image = image,
+                        srcOffset = if (v2 != null) IntOffset.Zero else IntOffset(i * 128, 0),
+                        srcSize = if (v2 != null) IntSize(image.width, image.height) else IntSize(128, 128),
                         dstOffset = IntOffset(
                             (marker.x - diameter / 2f).toInt(),
                             (marker.y - diameter / 2f).toInt()

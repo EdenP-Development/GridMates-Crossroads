@@ -121,3 +121,23 @@ internal fun DrawScope.drawBrooksideV2(
         }
     }
 }
+
+/** Seat order is presentation-only and stays stable across saved races. */
+private val v2TravelerIds = listOf("fox", "owl", "rabbit", "badger")
+
+@Composable
+internal fun rememberV2Travelers(enabled: Boolean): List<ImageBitmap> {
+    val context = LocalContext.current.applicationContext
+    val images by produceState(emptyList<ImageBitmap>(), context, enabled) {
+        value = if (!enabled) emptyList() else withContext(Dispatchers.IO) {
+            runCatching {
+                v2TravelerIds.map { id ->
+                    context.assets.open("art/v2/brookside/traveler_$id.png").use {
+                        requireNotNull(BitmapFactory.decodeStream(it)).asImageBitmap()
+                    }
+                }
+            }.getOrDefault(emptyList())
+        }
+    }
+    return if (enabled) images else emptyList()
+}
