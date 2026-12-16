@@ -1,4 +1,5 @@
 import java.security.MessageDigest
+import java.io.ByteArrayOutputStream
 import java.util.zip.ZipInputStream
 import java.net.URI
 import java.awt.RenderingHints
@@ -12,6 +13,61 @@ plugins {
     kotlin("android")
     kotlin("plugin.compose")
 }
+
+// V2-04B: selective, checksum-pinned QA scenery. Public release assets unchanged.
+val brooksideV2Assets = layout.buildDirectory.dir("generated/brooksideV2/assets")
+val v2Intake = rootProject.file("design/art/imports/v2")
+val prepareBrooksideV2 = tasks.register("prepareBrooksideV2") {
+    inputs.files(v2Intake.resolve("vegetation.zip"), v2Intake.resolve("ground-obstacles.zip"),
+        fileTree(v2Intake.resolve("structures-travelers")) { include("part-*.bin") })
+    outputs.dir(brooksideV2Assets)
+    doLast {
+        val target = brooksideV2Assets.get().dir("art/v2/brookside").asFile
+        target.mkdirs()
+        fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256")
+            .digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+        fun extract(data: ByteArray, checksum: String, pins: Map<String, String>) {
+            check(hash(data) == checksum) { "V2 source archive fingerprint" }
+            val found = mutableSetOf<String>()
+            ZipInputStream(data.inputStream()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    val expected = pins[entry.name]
+                    if (expected != null) {
+                        check(found.add(entry.name))
+                        val raw = zip.readBytes()
+                        check(hash(raw) == expected) { "V2 sprite fingerprint: ${entry.name}" }
+                        val decoded = requireNotNull(ImageIO.read(raw.inputStream()))
+                        check(decoded.width == 512 && decoded.height == 512 && decoded.colorModel.hasAlpha())
+                        target.resolve(entry.name).writeBytes(raw)
+                    }
+                    zip.closeEntry()
+                }
+            }
+            check(found == pins.keys) { "Missing V2 sprites" }
+        }
+        extract(v2Intake.resolve("vegetation.zip").readBytes(),
+            "691d8a6fed71209ea31ce61bc48cf0f3b5d92b5bb90c7296775488ed8275f551", mapOf(
+                "oak.png" to "523bcb8e7cecaaaf13cdc278c72ef11d7852f6e598264f0d8e6b74281a4c07fa",
+                "pine.png" to "a70291e51ca70e482d2d88fdffc06c0f8ff96c6422cbb67d386aa52582c667cb",
+                "leafy_shrub.png" to "8e6522a312b8737de1774bef6c2b64eb176dc7399121d33526707accb4794566",
+                "berry_bush.png" to "8a2e88485807e32583e7c866c48c5b4de003706779f4adb0717d43ee50bc0dd6"))
+        extract(v2Intake.resolve("ground-obstacles.zip").readBytes(),
+            "e8859b02ec8ca7df218909c831b0cc72ceeed10750823cdf02e112244b3cf92f", mapOf(
+                "grass_tuft.png" to "24f96a8a8c32996664fe25022bca6077e3002345fd270aeb7dc9b51ee6f11285",
+                "white_wildflowers.png" to "33d7b0de6a778a2c8179187ac4020400e6fbc88d1396e2cff3df1ec534f95c05",
+                "yellow_wildflowers.png" to "e20d5a0bccc86c7521ef5c341e842c388294d4170487ae74963f0fd6732e8edb",
+                "moss_boulder.png" to "6b128044f3ab8221d9e979da2f3c4efe39472329955b1d323fb08912d6c6e645"))
+        val structures = ByteArrayOutputStream()
+        for (i in 0 until 10) structures.write(v2Intake.resolve("structures-travelers/part-%02d.bin".format(i)).readBytes())
+        extract(structures.toByteArray(),
+            "dc6ff2fb6a998b8c426bd3e8d3ef4433fece6a67b46229403372259e1eae4d2b", mapOf(
+                "cottage.png" to "2c14885e96928c46e3b131cde62ce115a4917a6d7abe0eb58cc183671c252137",
+                "watermill.png" to "cbc92ac743a511b5953452e306e934f196f92882adcd000f8445f34726885966",
+                "inn.png" to "e705437f52fc05cbcf362c5453cda2c41fee63d5e9da377464dcb71ef76968c0"))
+    }
+}
+
 val requestedQaVersion = providers.gradleProperty("crossroadsQaVersionCode").orNull?.toIntOrNull()
 if (providers.gradleProperty("crossroadsQaVersionCode").isPresent) {
     require(requestedQaVersion != null && requestedQaVersion in 2..2_100_000_000) { "Invalid QA versionCode" }
@@ -255,11 +311,13 @@ android {
     sourceSets.getByName("main").res.srcDir(launcherResDir)
     // QA-only prototype assets; not bundled into the public release.
     sourceSets.getByName("debug").assets.srcDir(rootProject.file("design/prototypes"))
+    sourceSets.getByName("debug").assets.srcDir(brooksideV2Assets)
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 tasks.named("preBuild").configure { dependsOn(prepareStartupBranding, prepareCrossroadsLauncher, prepareTabletopSoundtrack) }
+tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(prepareBrooksideV2) }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(requireReleaseSoundtrack, collectThirdPartyNotices) }
 dependencies {
     implementation(project(":core"))

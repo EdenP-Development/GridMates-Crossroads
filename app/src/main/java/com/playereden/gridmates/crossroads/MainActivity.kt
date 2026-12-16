@@ -2463,6 +2463,11 @@ private fun BoardCanvas(
             (!useOverheadArtwork || CourseOverheadStyle.forBoard(board.id) != CourseOverheadStyle.WOVEN))
             CrossroadsArtCatalog.backplate(board.id) else null
     )
+    val brooksideV2 = rememberBrooksideV2(
+        BuildConfig.DEBUG && !useOverheadArtwork &&
+            boardLook == CrossroadsBoardLook.ILLUSTRATED &&
+            com.playereden.crossroads.core.DecisionLab.baseId(board.id) == "woodland_brookside_quick_v01"
+    )
     val environmentAtlas = rememberOptionalCrossroadsArt(
         if (useOverheadArtwork) CrossroadsArtSlot.ENVIRONMENT_ATLAS else null
     )
@@ -2907,6 +2912,10 @@ private fun BoardCanvas(
                     groundcover = groundcover,
                     footprints = landscapeFootprints
                 )
+            } else if (brooksideV2.isNotEmpty() &&
+                com.playereden.crossroads.core.DecisionLab.baseId(board.id) == "woodland_brookside_quick_v01" &&
+                boardLook == CrossroadsBoardLook.ILLUSTRATED && !useOverheadArtwork) {
+                drawBrooksideV2(brooksideV2, left, top, drawWidth, drawHeight)
             } else if (boardBackdrop == null) {
                 drawWoodlandBoardArt(
                     boardId = board.id,
