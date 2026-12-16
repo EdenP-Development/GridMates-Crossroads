@@ -2439,7 +2439,7 @@ private fun BoardCanvas(
     // are drawn beneath the authoritative routes and numeric seat labels.
     val useOverheadArtwork = useOverheadBoardPreview(
         boardId = board.id, debug = BuildConfig.DEBUG,
-        requested = topDownPreview,
+        requested = topDownPreview || com.playereden.crossroads.core.DecisionLab.baseId(board.id) == CrossroadsCourse.CONVERGENCE_ID,
         illustrated = boardLook == CrossroadsBoardLook.ILLUSTRATED
     )
     val boardBackdrop = rememberOptionalCrossroadsArt(

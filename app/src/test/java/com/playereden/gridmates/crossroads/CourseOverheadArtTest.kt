@@ -83,6 +83,21 @@ class CourseOverheadArtTest {
             assertTrue(occupied.all { kotlin.math.hypot(p.x-it.x,p.y-it.y) >= .055f+p.radius })
         }
     }
+    @Test fun balancePreviewUsesItsOwnRouteSafeScenery() {
+        val file = listOf(File("design/prototypes/woodland_woven_convergence_v02.json"),
+            File("../design/prototypes/woodland_woven_convergence_v02.json")).first { it.isFile }
+        val board = GameData.board(file.readText())
+        val style = CourseOverheadStyle.CONVERGENCE
+        assertEquals(style, CourseOverheadStyle.forBoard(board.id))
+        assertEquals(style, CourseOverheadStyle.forBoard(board.id + com.playereden.crossroads.core.DecisionLab.V5_SUFFIX))
+        assertTrue(useOverheadBoardPreview(board.id, true, true, true))
+        assertFalse(useOverheadBoardPreview(board.id, false, true, true))
+        val props = CourseOverheadScenery.plan(style, board.nodes)
+        assertTrue(props.isNotEmpty() && props.size <= 32)
+        assertEquals(props, CourseOverheadScenery.plan(style, board.nodes))
+        props.forEach { assertTrue(OverheadScenery.clearOfPlay(it.x, it.y, board.nodes, .078f)) }
+    }
+
     @Test fun bridgeDeckIsNarrowAndStaysInsideOwningEdge() {
         val crossing = OverheadBridge(.7f, .5f, 1f, 0f, .08f, .06f, 1f)
         val deck = requireNotNull(overheadBridgeLayout(crossing))

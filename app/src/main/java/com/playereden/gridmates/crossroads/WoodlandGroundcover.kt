@@ -41,7 +41,7 @@ internal object WoodlandGroundcover {
                 val forest = when (style) {
                     CourseOverheadStyle.CEDARWOOD -> true
                     CourseOverheadStyle.BROOKSIDE -> x > .66f
-                    CourseOverheadStyle.WOVEN -> x in .34f.. .69f
+                    CourseOverheadStyle.WOVEN, CourseOverheadStyle.CONVERGENCE -> x in .34f.. .69f
                     CourseOverheadStyle.REGIONAL -> y in .38f.. .69f
                 }
                 // Quiet gaps give groves and clearings greater visual contrast.
