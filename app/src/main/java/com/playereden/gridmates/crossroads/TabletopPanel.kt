@@ -34,14 +34,14 @@ internal fun TabletopPanel(
         contentColor = contentColor,
         shape = RoundedCornerShape(corner),
         border = border,
-        shadowElevation = elevation,
+        shadowElevation = if (BuildConfig.DEBUG) elevation.coerceAtMost(1.dp) else elevation,
     ) {
         Box(Modifier.drawBehind {
             // Quiet inset engraving, no bitmap substitute or interactive overlay.
             val inset = 4.dp.toPx()
             if (size.width > inset * 2 && size.height > inset * 2) {
                 drawRoundRect(
-                    color = TabletopMaterials.brass.copy(alpha = 0.22f),
+                    color = TabletopMaterials.brass.copy(alpha = if (BuildConfig.DEBUG) 0.09f else 0.22f),
                     topLeft = Offset(inset, inset),
                     size = Size(size.width - inset * 2, size.height - inset * 2),
                     cornerRadius = CornerRadius((corner.toPx() - inset).coerceAtLeast(0f)),
