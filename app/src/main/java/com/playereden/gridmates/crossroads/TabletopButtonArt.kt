@@ -110,9 +110,12 @@ internal fun BoxScope.OptionalTabletopButtonArt(
                 dark -> TabletopLabelPalette.darkPaper
                 else -> TabletopLabelPalette.lightPaper
             }
-            val edge = if (selected || dark) TabletopMaterials.brass else Color(0xFFAA9672)
+            val edge = if (BuildConfig.DEBUG) {
+                if (selected) Color(0xFFD5B778)
+                else if (dark) Color(0xFF64816B) else Color(0xFFB8A887)
+            } else if (selected || dark) TabletopMaterials.brass else Color(0xFFAA9672)
             val pressedFace = if (pressed && enabled) androidx.compose.ui.graphics.lerp(face, Color.Black, .08f) else face
-            val shape = RoundedCornerShape(12.dp)
+            val shape = RoundedCornerShape(if (BuildConfig.DEBUG) 10.dp else 12.dp)
             Box(Modifier.matchParentSize().background(pressedFace, shape)
                 .border(if (selected) 2.dp else 1.dp, edge, shape))
         } else if (cap == null) {
