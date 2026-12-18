@@ -1352,7 +1352,7 @@ private fun CrossroadsApp(
             Column(
                 modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .onSizeChanged { topOverlayPx = it.height }
-                    .background(Color(0xED352C20))
+                    .background(if (BuildConfig.DEBUG) Color(0xF2383026) else Color(0xED352C20))
                     .semantics { contentDescription = "$matchBrand · ${CrossroadsCourse.title(board.id)} scoreboard" }
                     .padding(top = 3.dp, bottom = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -2194,7 +2194,8 @@ private fun CrossroadsApp(
         }
         inspectedSeat?.let { seat ->
             state.players.getOrNull(seat)?.let { player ->
-                val focused = (if (!turnReady) cameraTrackIndex else state.playerIndex) == seat
+                val focused = (if (!turnReady) cameraTrackIndex else state.playerIndex) == seat &&
+                    (!BuildConfig.DEBUG || state.phase != Phase.FINISHED)
                 val status = when {
                     state.phase == Phase.FINISHED -> OfflineOpponentPreview.finishedStatus(
                         state.winnerIndex == seat, board.id.endsWith(DecisionLab.V5_SUFFIX),
@@ -2209,10 +2210,20 @@ private fun CrossroadsApp(
                             verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("TRAVELER " + (seat + 1), color = Bark,
                                 style = MaterialTheme.typography.labelMedium)
-                            TabletopSeatPlate(seatIndex = seat, name = displaySeatName(seat),
-                                seatColor = PlayerColors[seat], active = focused,
-                                shielded = player.shield, status = status,
-                                modifier = Modifier.fillMaxWidth())
+                            val portrait = rememberV2Travelers(BuildConfig.DEBUG && woodlandPieces)
+                                .getOrNull(seat)
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (portrait != null) {
+                                    Image(bitmap = portrait, contentDescription = null,
+                                        modifier = Modifier.size(56.dp),
+                                        contentScale = ContentScale.Fit)
+                                }
+                                TabletopSeatPlate(seatIndex = seat, name = displaySeatName(seat),
+                                    seatColor = PlayerColors[seat], active = focused,
+                                    shielded = player.shield, status = status,
+                                    modifier = Modifier.weight(1f))
+                            }
                             Text(status, color = Forest, fontWeight = FontWeight.Bold)
                             Text(if (player.isBot) "Computer traveler" else "Human traveler",
                                 color = Bark, style = MaterialTheme.typography.bodyMedium)
