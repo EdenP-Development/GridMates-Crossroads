@@ -88,15 +88,19 @@ internal object OverheadScenery {
      * board graph edge. Sample the same two cubic sections used to paint the
      * water. Never add routes or bridge nodes to the rules model.
      */
-    fun bridges(nodes: List<BoardNode>): List<OverheadBridge> {
+    fun bridges(nodes: List<BoardNode>, curve: List<Offset> = listOf(
+        Offset(.70f, -.05f), Offset(.64f, .16f), Offset(.78f, .25f),
+        Offset(.75f, .48f), Offset(.62f, .64f), Offset(.90f, .72f), Offset(.80f, 1.05f)
+    )): List<OverheadBridge> {
         if (nodes.isEmpty()) return emptyList()
-        val a = Offset(.70f, -.05f)
-        val b = Offset(.64f, .16f)
-        val c = Offset(.78f, .25f)
-        val d = Offset(.75f, .48f)
-        val e = Offset(.62f, .64f)
-        val f = Offset(.90f, .72f)
-        val g = Offset(.80f, 1.05f)
+        require(curve.size == 7)
+        val a = curve[0]
+        val b = curve[1]
+        val c = curve[2]
+        val d = curve[3]
+        val e = curve[4]
+        val f = curve[5]
+        val g = curve[6]
         val stream = buildList {
             for (i in 0..32) add(cubic(a, b, c, d, i / 32f))
             for (i in 1..32) add(cubic(d, e, f, g, i / 32f))
@@ -288,47 +292,7 @@ internal fun DrawScope.drawOverheadWoodlandPrint(
 
     }
 
-    // Narrow rectangular timber crossings sit below the authoritative route.
-    // Clip their length to the actual edge: never extend a deck across a fork.
-    bridges.forEach { bridge ->
-        val layout = overheadBridgeLayout(bridge) ?: return@forEach
-        val middle = at(bridge.x, bridge.y)
-        val vector = Offset(bridge.directionX * width, bridge.directionY * height)
-        val scale = vector.getDistance()
-        if (scale <= 0f) return@forEach
-        val along = vector / scale
-        val normal = Offset(-along.y, along.x)
-        val start = middle - along * (layout.before * scale)
-        val end = middle + along * (layout.after * scale)
-        val deckWidth = u * layout.widthUnits
-        // Abutments remain inside the real edge. A broad contact shadow
-        // joins the timber deck to the banks rather than floating on water.
-        drawLine(Color(0xFF453C2D).copy(alpha = .22f),
-            start + Offset(u * .12f, u * .35f), end + Offset(u * .12f, u * .35f),
-            strokeWidth = deckWidth + u * .75f, cap = StrokeCap.Round)
-        drawLine(Color(0xFF453C2D).copy(alpha = .38f),
-            start + Offset(0f, u * .24f), end + Offset(0f, u * .24f),
-            strokeWidth = deckWidth + u * .22f, cap = StrokeCap.Butt)
-        drawLine(Color(0xFF816044), start, end,
-            strokeWidth = deckWidth, cap = StrokeCap.Butt)
-        drawLine(Color(0xFFD6B481), start, end,
-            strokeWidth = deckWidth - u * .48f, cap = StrokeCap.Butt)
-        for (i in 1 until layout.planks) {
-            val p = start + (end - start) * (i.toFloat() / layout.planks)
-            drawLine(Color(0xFF8E6C48).copy(alpha = .55f),
-                p - normal * (deckWidth * .43f), p + normal * (deckWidth * .43f),
-                strokeWidth = u * .15f, cap = StrokeCap.Butt)
-        }
-        for (side in listOf(-1f, 1f)) {
-            val rail = normal * (side * deckWidth * .46f)
-            drawLine(Color(0xFF62472F), start + rail, end + rail,
-                strokeWidth = u * .32f, cap = StrokeCap.Butt)
-            drawLine(Color(0xFFF0D3A0).copy(alpha = .65f),
-                start + rail - Offset(0f, u * .07f),
-                end + rail - Offset(0f, u * .07f),
-                strokeWidth = u * .10f, cap = StrokeCap.Butt)
-        }
-    }
+    drawOverheadBridgeDecks(bridges, left, top, width, height)
 
     // Smaller atlas-only ornaments use the same camera and normalized frame.
     // Missing art leaves the original procedural scene unchanged.
@@ -491,6 +455,59 @@ internal fun DrawScope.drawOverheadWoodlandPrint(
                     topLeft = c + Offset(-rx * .80f, ry * .86f),
                     size = Size(rx * 1.60f, ry * .36f))
             }
+        }
+    }
+}
+
+/** Shared standalone overhead crossing, beneath the route and above the water. */
+internal fun DrawScope.drawOverheadBridgeDecks(
+    bridges: List<OverheadBridge>, left: Float, top: Float, width: Float, height: Float,
+    minimumDeckWidth: Float = 0f
+) {
+    if (width <= 0f || height <= 0f) return
+    val u = min(width, height) / 100f
+    fun at(x: Float, y: Float) = Offset(left + width * x, top + height * y)
+    // Narrow rectangular timber crossings sit below the authoritative route.
+    // Clip their length to the actual edge: never extend a deck across a fork.
+    bridges.forEach { bridge ->
+        val layout = overheadBridgeLayout(bridge) ?: return@forEach
+        val middle = at(bridge.x, bridge.y)
+        val vector = Offset(bridge.directionX * width, bridge.directionY * height)
+        val scale = vector.getDistance()
+        if (scale <= 0f) return@forEach
+        val along = vector / scale
+        val normal = Offset(-along.y, along.x)
+        val start = middle - along * (layout.before * scale)
+        val end = middle + along * (layout.after * scale)
+        val deckWidth = if (minimumDeckWidth > 0f)
+            maxOf(u * layout.widthUnits, minimumDeckWidth).coerceAtMost((end - start).getDistance() * .9f)
+        else u * layout.widthUnits
+        // Abutments remain inside the real edge. A broad contact shadow
+        // joins the timber deck to the banks rather than floating on water.
+        drawLine(Color(0xFF453C2D).copy(alpha = .22f),
+            start + Offset(u * .12f, u * .35f), end + Offset(u * .12f, u * .35f),
+            strokeWidth = deckWidth + u * .75f, cap = StrokeCap.Round)
+        drawLine(Color(0xFF453C2D).copy(alpha = .38f),
+            start + Offset(0f, u * .24f), end + Offset(0f, u * .24f),
+            strokeWidth = deckWidth + u * .22f, cap = StrokeCap.Butt)
+        drawLine(Color(0xFF816044), start, end,
+            strokeWidth = deckWidth, cap = StrokeCap.Butt)
+        drawLine(Color(0xFFD6B481), start, end,
+            strokeWidth = deckWidth - u * .48f, cap = StrokeCap.Butt)
+        for (i in 1 until layout.planks) {
+            val p = start + (end - start) * (i.toFloat() / layout.planks)
+            drawLine(Color(0xFF8E6C48).copy(alpha = .55f),
+                p - normal * (deckWidth * .43f), p + normal * (deckWidth * .43f),
+                strokeWidth = u * .15f, cap = StrokeCap.Butt)
+        }
+        for (side in listOf(-1f, 1f)) {
+            val rail = normal * (side * deckWidth * .46f)
+            drawLine(Color(0xFF62472F), start + rail, end + rail,
+                strokeWidth = u * .32f, cap = StrokeCap.Butt)
+            drawLine(Color(0xFFF0D3A0).copy(alpha = .65f),
+                start + rail - Offset(0f, u * .07f),
+                end + rail - Offset(0f, u * .07f),
+                strokeWidth = u * .10f, cap = StrokeCap.Butt)
         }
     }
 }

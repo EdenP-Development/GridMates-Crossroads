@@ -72,8 +72,19 @@ private val props = listOf(
 )
 private val orderedProps = props.sortedBy { it.y }
 
+// Shift only the artwork's creek, not the playable graph. The old bend ran
+// almost through L4; this centreline crosses two actual edges away from nodes.
+internal val brooksideV2StreamCurve = listOf(
+    Offset(.31f, -.03f), Offset(.24f, .31f), Offset(.42f, .41f),
+    Offset(.43f, .62f), Offset(.43f, .78f), Offset(.62f, .82f), Offset(.67f, 1.03f)
+)
+
+internal fun brooksideV2Bridges(nodes: List<com.playereden.crossroads.core.BoardNode>): List<OverheadBridge> =
+    OverheadScenery.bridges(nodes, brooksideV2StreamCurve)
+
 internal fun DrawScope.drawBrooksideV2(
-    images: Map<String, ImageBitmap>, left: Float, top: Float, width: Float, height: Float
+    images: Map<String, ImageBitmap>, left: Float, top: Float, width: Float, height: Float,
+    bridges: List<OverheadBridge>, minimumDeckWidth: Float
 ) {
     if (width <= 0f || height <= 0f) return
     drawRect(brush = Brush.horizontalGradient(listOf(Color(0xFFB9CA91),
@@ -101,16 +112,16 @@ internal fun DrawScope.drawBrooksideV2(
         }
         // Stream beneath all route ink. Curved banks and nested water tones.
         val brook = Path().apply {
-            moveTo(at(.31f, -.03f).x, at(.31f, -.03f).y)
-            cubicTo(at(.24f,.31f).x,at(.24f,.31f).y,at(.48f,.41f).x,at(.48f,.41f).y,
-                at(.49f,.62f).x,at(.49f,.62f).y)
-            cubicTo(at(.49f,.78f).x,at(.49f,.78f).y,at(.62f,.82f).x,at(.62f,.82f).y,
-                at(.67f,1.03f).x,at(.67f,1.03f).y)
+            val p = brooksideV2StreamCurve.map { at(it.x, it.y) }
+            moveTo(p[0].x, p[0].y)
+            cubicTo(p[1].x, p[1].y, p[2].x, p[2].y, p[3].x, p[3].y)
+            cubicTo(p[4].x, p[4].y, p[5].x, p[5].y, p[6].x, p[6].y)
         }
         drawPath(brook, Color(0xFF7B9563), style = Stroke(unit * .073f, cap = StrokeCap.Round))
         drawPath(brook, Color(0xFF6D9B91), style = Stroke(unit * .054f, cap = StrokeCap.Round))
         drawPath(brook, Color(0xFF9AC4B2), style = Stroke(unit * .034f, cap = StrokeCap.Round))
         drawPath(brook, Color(0xFFCCE0C5).copy(alpha = .5f), style = Stroke(unit * .009f, cap = StrokeCap.Round))
+        drawOverheadBridgeDecks(bridges, left, top, width, height, minimumDeckWidth)
         orderedProps.forEach { prop ->
             val image = images[prop.id] ?: return@forEach
             val side = (unit * prop.scale).toInt().coerceAtLeast(1)

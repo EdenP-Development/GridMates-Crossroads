@@ -1,3 +1,14 @@
+# V2-06H continuity checkpoint — December 19, 2026
+
+**NO SIGN / NO SHIP.** Draft PR #126, feature/beta-audio-02-runtime-soundtrack. Preserve owner Build 3005 and all existing saves, package identities and certificates.
+
+- V2-06G verified exact head 2f911298bb17fbb3f7af0b1cd36a5d07ccf1ae13: Android QA 50434782965 job 155616670965 built both variants and explicitly verified six original V2 dice member hashes in QA only; rules 50434782939 and integrated artwork 50434782927 passed. Native 50434782935 skipped, so actual game appearance still unaccepted.
+- V2-06H: independently recovered original structures/travelers ZIP (3,283,593 bytes, dc6ff2fb6a998b8c426bd3e8d3ef4433fece6a67b46229403372259e1eae4d2b); inspected the wooden, stone and covered bridge originals (all three member hashes matched). These are side-facing or angled illustrations, some with baked water; retain for later compatible UI/scene use rather than force them onto the top-down playable edges. Brookside decorative stream previously crossed within .0021 normalized units of L4. Adjusted only the artwork bend, now intersects actual R1–R2 and L3–L4 near their interiors; same curve controls used by renderer and intersection plan. Shared existing standalone overhead timber deck, constrained to the owning edge, with a width hint for the QA trail. Existing Woven default curve/drawing retained. Routes remain authoritative and render over crossings. Added deterministic real-board regression for both intersections, clearance, valid span and angle. New source CI/native fit still pending; no bridge sprite imported or new graph, save, signing or public artwork change.
+- ESIP hub main reviewed 3ed53a5c1f36644b363dbc57a98629c5d531eb47: registry Eden Ready checkpoint and isolated starter consolidation only; no Crossroads migration. Existing LL-042D and LL-044 retained.
+- Next verify exact-head CI, actual native deck visibility at gameplay and full-map zoom (ensure routes remain readable), then remaining gameplay controls and Home. Do not claim visual signoff from source/CI alone.
+
+Historical handoff follows.
+
 # V2-06G continuity checkpoint — December 18, 2026
 
 **NO SIGN / NO SHIP.** Draft PR #126, branch feature/beta-audio-02-runtime-soundtrack. Preserve owner Build 3005 and existing package/certificate/saves. No public artwork promotion.

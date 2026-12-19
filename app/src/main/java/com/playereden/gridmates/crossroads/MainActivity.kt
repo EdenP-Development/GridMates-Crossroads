@@ -2521,6 +2521,9 @@ private fun BoardCanvas(
     val overheadBridges = remember(board, wovenOverhead) {
         if (wovenOverhead) OverheadScenery.bridges(board.nodes) else emptyList()
     }
+    val brooksideBridges = remember(board, brooksideV2.isNotEmpty()) {
+        if (brooksideV2.isNotEmpty()) brooksideV2Bridges(board.nodes) else emptyList()
+    }
     // The live world magnifies interactive art; the full-map inspector keeps
     // its previous compact geometry for legibility and path overview.
     val gamePieceScale = tokenScale * CrossroadsCameraPreset.tokenScale(immersiveWorld) *
@@ -2912,7 +2915,8 @@ private fun BoardCanvas(
             } else if (brooksideV2.isNotEmpty() &&
                 com.playereden.crossroads.core.DecisionLab.baseId(board.id) == "woodland_brookside_quick_v01" &&
                 boardLook == CrossroadsBoardLook.ILLUSTRATED && !useOverheadArtwork) {
-                drawBrooksideV2(brooksideV2, left, top, drawWidth, drawHeight)
+                drawBrooksideV2(brooksideV2, left, top, drawWidth, drawHeight,
+                    brooksideBridges, minimumDeckWidth = 32f * roadVisibilityScale)
             } else if (boardBackdrop == null) {
                 drawWoodlandBoardArt(
                     boardId = board.id,

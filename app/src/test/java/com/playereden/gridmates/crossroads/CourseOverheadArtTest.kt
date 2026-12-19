@@ -98,6 +98,26 @@ class CourseOverheadArtTest {
         props.forEach { assertTrue(OverheadScenery.clearOfPlay(it.x, it.y, board.nodes, .078f)) }
     }
 
+    @Test fun brooksideCreekCrossesActualEdgesAwayFromLandingSpaces() {
+        val file = listOf(File("data/boards/woodland_brookside_quick.json"),
+            File("../data/boards/woodland_brookside_quick.json")).first { it.isFile }
+        val board = GameData.board(file.readText())
+        val bridges = brooksideV2Bridges(board.nodes)
+        assertEquals(2, bridges.size)
+        assertEquals(bridges, brooksideV2Bridges(board.nodes))
+        assertTrue(bridges.all { it.before > .05f && it.after > .05f && it.crossingSine > .7f })
+        assertTrue(bridges.all { overheadBridgeLayout(it) != null })
+        val expectedEdges = listOf("R1" to "R2", "L3" to "L4")
+        expectedEdges.forEach { (from, to) ->
+            val a = board.nodes.first { it.id == from }
+            val b = board.nodes.first { it.id == to }
+            assertTrue(to in a.next)
+            assertEquals(1, bridges.count {
+                OverheadScenery.distanceToEdge(it.x, it.y, a.x, a.y, b.x, b.y) < .0001f
+            })
+        }
+    }
+
     @Test fun bridgeDeckIsNarrowAndStaysInsideOwningEdge() {
         val crossing = OverheadBridge(.7f, .5f, 1f, 0f, .08f, .06f, 1f)
         val deck = requireNotNull(overheadBridgeLayout(crossing))
