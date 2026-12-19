@@ -19,14 +19,16 @@ val brooksideV2Assets = layout.buildDirectory.dir("generated/brooksideV2/assets"
 val v2Intake = rootProject.file("design/art/imports/v2")
 val prepareBrooksideV2 = tasks.register("prepareBrooksideV2") {
     inputs.files(v2Intake.resolve("vegetation.zip"), v2Intake.resolve("ground-obstacles.zip"),
-        fileTree(v2Intake.resolve("structures-travelers")) { include("part-*.bin") })
+        fileTree(v2Intake.resolve("structures-travelers")) { include("part-*.bin") },
+        fileTree(v2Intake.resolve("essential-ui")) { include("part-*.bin") })
     outputs.dir(brooksideV2Assets)
     doLast {
         val target = brooksideV2Assets.get().dir("art/v2/brookside").asFile
         target.mkdirs()
         fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256")
             .digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
-        fun extract(data: ByteArray, checksum: String, pins: Map<String, String>) {
+        fun extract(data: ByteArray, checksum: String, pins: Map<String, String>,
+                    dimensions: Map<String, Pair<Int, Int>> = emptyMap()) {
             check(hash(data) == checksum) { "V2 source archive fingerprint" }
             val found = mutableSetOf<String>()
             ZipInputStream(data.inputStream()).use { zip ->
@@ -38,7 +40,8 @@ val prepareBrooksideV2 = tasks.register("prepareBrooksideV2") {
                         val raw = zip.readBytes()
                         check(hash(raw) == expected) { "V2 sprite fingerprint: ${entry.name}" }
                         val decoded = requireNotNull(ImageIO.read(raw.inputStream()))
-                        check(decoded.width == 512 && decoded.height == 512 && decoded.colorModel.hasAlpha())
+                        val (width, height) = dimensions[entry.name] ?: (512 to 512)
+                        check(decoded.width == width && decoded.height == height && decoded.colorModel.hasAlpha())
                         target.resolve(entry.name).writeBytes(raw)
                     }
                     zip.closeEntry()
@@ -69,6 +72,23 @@ val prepareBrooksideV2 = tasks.register("prepareBrooksideV2") {
                 "traveler_owl.png" to "565e7e00b600562410b13f1b97a5297706a4646734292995a2abea8f0f3d8e2b",
                 "traveler_rabbit.png" to "d5a4870383bc6b1d247107863bf5613bc452dd9c0a5094925489b7616ad18837",
                 "traveler_badger.png" to "b2eaa886ab6c9ed029db243f04c15ca62d514c890161416f453b226abaad1d7a"))
+        val ui = ByteArrayOutputStream()
+        for (i in 0 until 20) ui.write(v2Intake.resolve("essential-ui/part-%02d.bin".format(i)).readBytes())
+        extract(ui.toByteArray(),
+            "e65d81a4cadeb32d54c4c85b2d344129b5f50582bb126a8766d5f1d14d0241a7", mapOf(
+                "die_1.png" to "9b6323262a1ea2924fef63151ea438ed7674f11463c68848bbc18f8daf29a04a",
+                "die_2.png" to "67756f880a3bc16d1e7f1323dc7782066c39fb8e6927439bf37a84ced21dd9d8",
+                "die_3.png" to "7db26875cf441dfbcb83a8284ec3263a264fab5f45bcc2976d8f5b47ca8c4734",
+                "die_4.png" to "c10151235d2dabfe6e1ab2d4ef8d58e65aa34acdb9fac9cdea7f5f6700df7396",
+                "die_5.png" to "543df264072287247d329d53b32c2a7fbfdc2d4ac5211f5221308522ae6591ed",
+                "die_6.png" to "c01ad8a3db3449b4deb45882c1206b22a2eb6eba54034f21f393ffb77d248c23"),
+            dimensions = mapOf(
+                "die_1.png" to (518 to 513),
+                "die_2.png" to (518 to 512),
+                "die_3.png" to (518 to 510),
+                "die_4.png" to (514 to 518),
+                "die_5.png" to (518 to 518),
+                "die_6.png" to (518 to 518)))
     }
 }
 

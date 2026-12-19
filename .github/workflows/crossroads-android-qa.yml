@@ -210,6 +210,24 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           test -s "$APK"
+          python3 - "$APK" <<'PY'
+          import hashlib, sys, zipfile
+          pins = [
+              "9b6323262a1ea2924fef63151ea438ed7674f11463c68848bbc18f8daf29a04a",
+              "67756f880a3bc16d1e7f1323dc7782066c39fb8e6927439bf37a84ced21dd9d8",
+              "7db26875cf441dfbcb83a8284ec3263a264fab5f45bcc2976d8f5b47ca8c4734",
+              "c10151235d2dabfe6e1ab2d4ef8d58e65aa34acdb9fac9cdea7f5f6700df7396",
+              "543df264072287247d329d53b32c2a7fbfdc2d4ac5211f5221308522ae6591ed",
+              "c01ad8a3db3449b4deb45882c1206b22a2eb6eba54034f21f393ffb77d248c23",
+          ]
+          with zipfile.ZipFile(sys.argv[1]) as qa, zipfile.ZipFile("app/build/outputs/apk/release/app-release-unsigned.apk") as public:
+              for face, pin in enumerate(pins, 1):
+                  name = f"assets/art/v2/brookside/die_{face}.png"
+                  assert qa.namelist().count(name) == 1, f"Missing or duplicate QA die: {name}"
+                  assert hashlib.sha256(qa.read(name)).hexdigest() == pin, f"QA die hash mismatch: {name}"
+                  assert name not in public.namelist(), f"QA die leaked into public APK: {name}"
+          print("Verified six original V2 dice faces in QA only.")
+          PY
           python3 tools/check_soundtrack_apk.py "$APK"
           unzip -p "$APK" assets/branding/startup/v1/spudacus.png | sha256sum -c <(echo "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  -")
           unzip -p "$APK" assets/branding/startup/v1/gridmates.png | sha256sum -c <(echo "eef6d631cac0b9523f7e0dbebac229f9a2458d36fe2e73e111d251704d9ff292  -")

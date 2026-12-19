@@ -3,6 +3,8 @@ package com.playereden.gridmates.crossroads
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,6 +74,12 @@ internal fun DieFace(
     val dieModifier = if (announceFace)
         modifier.semantics { contentDescription = "Die showing $shown" }
     else modifier.clearAndSetSemantics { }
+    val illustratedFace = rememberV2DiceFaces(BuildConfig.DEBUG).getOrNull(shown - 1)
+    if (illustratedFace != null) {
+        Image(bitmap = illustratedFace, contentDescription = null,
+            modifier = dieModifier, contentScale = ContentScale.Fit)
+        return
+    }
     Canvas(
         modifier = dieModifier
     ) {

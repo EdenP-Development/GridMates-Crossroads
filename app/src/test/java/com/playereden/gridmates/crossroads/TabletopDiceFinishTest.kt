@@ -16,6 +16,14 @@ class TabletopDiceFinishTest {
         }
     }
 
+    @Test fun illustratedFaceUsesTheSameClampedValueAsFallback() {
+        for (face in 1..6) {
+            assertEquals("art/v2/brookside/die_$face.png", v2DiceFaceAsset(face))
+        }
+        assertEquals(v2DiceFaceAsset(1), v2DiceFaceAsset(Int.MIN_VALUE))
+        assertEquals(v2DiceFaceAsset(6), v2DiceFaceAsset(Int.MAX_VALUE))
+    }
+
     @Test fun decorativePreviewClampsInvalidValuesWithoutNewRng() {
         assertEquals(TabletopDiePips.positions(1), TabletopDiePips.positions(-100))
         assertEquals(TabletopDiePips.positions(6), TabletopDiePips.positions(100))

@@ -141,3 +141,26 @@ internal fun rememberV2Travelers(enabled: Boolean): List<ImageBitmap> {
     }
     return if (enabled) images else emptyList()
 }
+
+/** The asset selector uses the same clamped display value as the pip fallback. */
+internal fun v2DiceFaceAsset(face: Int): String =
+    "art/v2/brookside/die_${face.coerceIn(1, 6)}.png"
+
+/** Decode once per composition, never on each preview-frame change. */
+@Composable
+internal fun rememberV2DiceFaces(enabled: Boolean): List<ImageBitmap> {
+    val context = LocalContext.current.applicationContext
+    val images by produceState(emptyList<ImageBitmap>(), context, enabled) {
+        value = if (!enabled) emptyList() else withContext(Dispatchers.IO) {
+            runCatching {
+                (1..6).map { face ->
+                    context.assets.open(v2DiceFaceAsset(face)).use {
+                        requireNotNull(BitmapFactory.decodeStream(it, null,
+                            BitmapFactory.Options().apply { inSampleSize = 2 })).asImageBitmap()
+                    }
+                }
+            }.getOrDefault(emptyList())
+        }
+    }
+    return if (enabled) images else emptyList()
+}

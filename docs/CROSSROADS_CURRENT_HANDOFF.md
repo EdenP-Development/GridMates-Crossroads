@@ -1,3 +1,14 @@
+# V2-06G continuity checkpoint — December 18, 2026
+
+**NO SIGN / NO SHIP.** Draft PR #126, branch feature/beta-audio-02-runtime-soundtrack. Preserve owner Build 3005 and existing package/certificate/saves. No public artwork promotion.
+
+- Last verified runtime f38b4b5fe301b173fc7ddef03e1bae4973b48195 (V2-06F original traveler detail portraits), Android QA 50255791597, rules 50255791554, artwork 50255791536 passed; native 50255791556 skipped. V2-06E turn strip 17b745e also passed all three applicable checks. V2-06A–F retained on branch.
+- V2-06G: original essential UI ZIP recovered and independently verified (6,895,840 bytes, SHA256 e65d81a4cadeb32d54c4c85b2d344129b5f50582bb126a8766d5f1d14d0241a7); all six dice member hashes, dimensions and visible pip counts match manifest. Selective debug-only extraction from preserved 20 parts, exact member pins, existing generated asset directory (not drawable resources), no public import. Dice UI uses clamped display value only, asynchronous sample-size-2 decode and existing deterministic Canvas fallback; real roll, player identity, accessibility labels and animation timings unchanged. APK check asserts six exact hashes in QA and absence in unsigned public variant. New unit test covers asset mapping and clamping. Exact new-source CI and native visual evidence pending.
+- ESIP main 47be4185fbcc0892323e727f90325224ce7ce78f: updated LL-044 generated drawable collision lesson; QA uses dedicated asset paths, no duplicate static path found. Existing LL-042D versioned run restriction retained; no rerun of versioned APK workflow. ECO starter pilots do not authorize product toolchain migration.
+- Next verify CI and current-source native visuals for dice preview, result and small HUD; then original crossing art, remaining controls and Home. Preserve no-sign/no-ship until owner visual and physical acceptance, rights and signed upgrade checks. Central hub only for material reusable findings.
+
+Historical handoff follows.
+
 # V2 continuity checkpoint — December 16, 2026
 
 **NO SIGN / NO SHIP.** Latest verified runtime source b19bde0affc556c598fa1aead809eea580e93298. PR #126 remains draft; preserve existing signed owner build, saves and release identity.
