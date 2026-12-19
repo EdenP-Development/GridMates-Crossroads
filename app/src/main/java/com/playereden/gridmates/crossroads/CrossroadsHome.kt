@@ -500,7 +500,8 @@ internal fun CrossroadsHomeScreen(
             TabletopUtilityButton(
                 text = if (showExtraOptions) "Hide options" else "More options",
                 onClick = { showExtraOptions = !showExtraOptions },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                icon = if (BuildConfig.DEBUG) TabletopIconArt.SETTINGS else null
             )
         }
         TabletopUtilityButton(

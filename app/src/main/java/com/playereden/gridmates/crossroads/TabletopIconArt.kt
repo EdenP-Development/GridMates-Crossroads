@@ -25,6 +25,20 @@ internal enum class TabletopIconArt(val stem: String) {
     val filename: String get() = "icon_$stem.png"
     val packagedPath: String get() = "art/ui/v1/$filename"
     fun validDimensions(width: Int, height: Int): Boolean = width == 128 && height == 128
+
+    fun qaOriginal(debug: Boolean): OriginalNavigationArt? = if (!debug) null else when (this) {
+        HOME -> OriginalNavigationArt("nav_home.png", 518, 419)
+        SETTINGS -> OriginalNavigationArt("nav_settings.png", 464, 429)
+        JOURNAL -> OriginalNavigationArt("nav_journal.png", 518, 419)
+        MAP -> OriginalNavigationArt("nav_map.png", 484, 422)
+        else -> null
+    }
+}
+
+internal data class OriginalNavigationArt(val filename: String, val width: Int, val height: Int) {
+    val packagedPath: String get() = "art/v2/brookside/$filename"
+    fun validDimensions(actualWidth: Int, actualHeight: Int): Boolean =
+        actualWidth == width && actualHeight == height
 }
 
 /** Decorative only: parent controls retain their native labels and click semantics. */
@@ -38,7 +52,17 @@ internal fun OptionalTabletopIcon(
     val image = key(context, icon) {
         val bitmap by produceState<ImageBitmap?>(null, context, icon) {
             value = withContext(Dispatchers.IO) {
-                runCatching {
+                val original = icon.qaOriginal(BuildConfig.DEBUG)
+                val preview = original?.let { art ->
+                    runCatching {
+                        context.assets.open(art.packagedPath).use { stream ->
+                            BitmapFactory.decodeStream(stream)
+                                ?.takeIf { art.validDimensions(it.width, it.height) }
+                                ?.asImageBitmap()
+                        }
+                    }.getOrNull()
+                }
+                preview ?: runCatching {
                     context.assets.open(icon.packagedPath).use { stream ->
                         BitmapFactory.decodeStream(stream)
                             ?.takeIf { icon.validDimensions(it.width, it.height) }

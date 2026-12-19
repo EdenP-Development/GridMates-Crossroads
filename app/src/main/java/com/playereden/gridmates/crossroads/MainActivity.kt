@@ -1403,7 +1403,13 @@ private fun CrossroadsApp(
                             modifier = Modifier.size(48.dp).semantics {
                                 contentDescription = "Match options"
                             }
-                        ) { Text("⋯", fontSize = 25.sp, color = Color(0xFFF8EED7)) }
+                        ) {
+                            if (BuildConfig.DEBUG) {
+                                OptionalTabletopIcon(TabletopIconArt.SETTINGS, Modifier.size(32.dp)) {
+                                    Text("⋯", fontSize = 25.sp, color = Color(0xFFF8EED7))
+                                }
+                            } else Text("⋯", fontSize = 25.sp, color = Color(0xFFF8EED7))
+                        }
                         DropdownMenu(
                             expanded = showMatchOptions,
                             onDismissRequest = { showMatchOptions = false },
@@ -2063,7 +2069,13 @@ private fun CrossroadsApp(
                 containerColor = Cream,
                 title = {
                     Column {
-                        Text("Journey journal", color = Forest, fontWeight = FontWeight.Bold)
+                        if (BuildConfig.DEBUG) {
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OptionalTabletopIcon(TabletopIconArt.JOURNAL, Modifier.size(32.dp)) { }
+                                Text("Journey journal", color = Forest, fontWeight = FontWeight.Bold)
+                            }
+                        } else Text("Journey journal", color = Forest, fontWeight = FontWeight.Bold)
                         Text("${state.encounters.size} recorded encounters · newest first",
                             color = Bark, style = MaterialTheme.typography.labelMedium)
                     }

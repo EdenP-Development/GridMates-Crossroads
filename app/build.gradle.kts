@@ -81,14 +81,22 @@ val prepareBrooksideV2 = tasks.register("prepareBrooksideV2") {
                 "die_3.png" to "7db26875cf441dfbcb83a8284ec3263a264fab5f45bcc2976d8f5b47ca8c4734",
                 "die_4.png" to "c10151235d2dabfe6e1ab2d4ef8d58e65aa34acdb9fac9cdea7f5f6700df7396",
                 "die_5.png" to "543df264072287247d329d53b32c2a7fbfdc2d4ac5211f5221308522ae6591ed",
-                "die_6.png" to "c01ad8a3db3449b4deb45882c1206b22a2eb6eba54034f21f393ffb77d248c23"),
+                "die_6.png" to "c01ad8a3db3449b4deb45882c1206b22a2eb6eba54034f21f393ffb77d248c23",
+                "nav_home.png" to "910d9cd7e4aaa55b7a93a1d32c3a3404663bcbea932d1010b7a0e6be41c5aeeb",
+                "nav_settings.png" to "537c1458f0a00304dc53fa0e16edd12fee14fb92f2deca90875659738e873951",
+                "nav_journal.png" to "c1d84245749053d82dc53a8bb9dc464732c7903205a4da57925344b3f496edb6",
+                "nav_map.png" to "b6d9404b930b9e32dc23a1e2d416705526c4819b74e229683aed0b98082a6a85"),
             dimensions = mapOf(
                 "die_1.png" to (518 to 513),
                 "die_2.png" to (518 to 512),
                 "die_3.png" to (518 to 510),
                 "die_4.png" to (514 to 518),
                 "die_5.png" to (518 to 518),
-                "die_6.png" to (518 to 518)))
+                "die_6.png" to (518 to 518),
+                "nav_home.png" to (518 to 419),
+                "nav_settings.png" to (464 to 429),
+                "nav_journal.png" to (518 to 419),
+                "nav_map.png" to (484 to 422)))
     }
 }
 

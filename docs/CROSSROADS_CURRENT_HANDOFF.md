@@ -1,3 +1,15 @@
+# V2-06I continuity checkpoint — December 19, 2026
+
+**NO SIGN / NO SHIP.** Draft PR #126, feature/beta-audio-02-runtime-soundtrack. Preserve owner Build 3005, saves, package identity and certificate.
+
+- V2-06H exact source 5d8a7ac389202d5cfedcd5e4b864aa004807e898 passed Android QA 50452229006/job 155672746149 (:app:testDebugUnitTest, lint, both variant assemblies and dice isolation in logs), rules 50452228980 and integrated artwork 50452228984. Native 50452228994 skipped. Crossing geometry accepted technically, actual visibility pending.
+- V2-06I: four original navigation icons (Home, Map, Journal, Settings) imported from checksum-pinned original essential UI archive. Exact member hash/dimension checks at build, APK isolation check verifies original bytes in QA and absence publicly. QA original selection falls back to existing V1 art or native label; existing V1 12-icon contract unchanged. Map/Home icons already in map/result utilities; QA options button and journal heading now use original art alongside unchanged labels/semantics, Home More options adds settings art only in QA. Narrow scoreboard Map remains text-only to preserve seat width. New pure regression covers mapping, QA gating, dimensions and unchanged V1 inventory. Source pending CI and visual fit/accessibility review.
+- Other original nav art and brighter button states preserved, not imported. Normal bright button samples showed insufficient cream-ink median contrast; retain existing control chrome until state-specific treatment and real screenshot verification.
+- ESIP main cdee11e8fb89891f5ada915d185b1c15eb662f80: isolated starter inventory/security study only, no product migration. LL-042D/044 retained. No graph, save, network, signing or public artwork change.
+- Next inspect exact-head CI; refine original button artwork for wide controls using appropriate contrast and fallback, then consolidate current native gameplay/Home screenshots. Owner visual acceptance remains ungranted.
+
+Historical handoff follows.
+
 # V2-06H continuity checkpoint — December 19, 2026
 
 **NO SIGN / NO SHIP.** Draft PR #126, feature/beta-audio-02-runtime-soundtrack. Preserve owner Build 3005 and all existing saves, package identities and certificates.

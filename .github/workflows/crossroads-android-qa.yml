@@ -226,7 +226,19 @@ jobs:
                   assert qa.namelist().count(name) == 1, f"Missing or duplicate QA die: {name}"
                   assert hashlib.sha256(qa.read(name)).hexdigest() == pin, f"QA die hash mismatch: {name}"
                   assert name not in public.namelist(), f"QA die leaked into public APK: {name}"
+              nav_pins = {
+                  "nav_home.png": "910d9cd7e4aaa55b7a93a1d32c3a3404663bcbea932d1010b7a0e6be41c5aeeb",
+                  "nav_settings.png": "537c1458f0a00304dc53fa0e16edd12fee14fb92f2deca90875659738e873951",
+                  "nav_journal.png": "c1d84245749053d82dc53a8bb9dc464732c7903205a4da57925344b3f496edb6",
+                  "nav_map.png": "b6d9404b930b9e32dc23a1e2d416705526c4819b74e229683aed0b98082a6a85",
+              }
+              for filename, pin in nav_pins.items():
+                  name = f"assets/art/v2/brookside/{filename}"
+                  assert qa.namelist().count(name) == 1, f"Missing or duplicate QA navigation art: {name}"
+                  assert hashlib.sha256(qa.read(name)).hexdigest() == pin, f"QA navigation hash mismatch: {name}"
+                  assert name not in public.namelist(), f"QA navigation art leaked into public APK: {name}"
           print("Verified six original V2 dice faces in QA only.")
+          print("Verified four original V2 navigation icons in QA only.")
           PY
           python3 tools/check_soundtrack_apk.py "$APK"
           unzip -p "$APK" assets/branding/startup/v1/spudacus.png | sha256sum -c <(echo "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  -")
