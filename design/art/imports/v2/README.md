@@ -1,0 +1,12 @@
+# Crossroads V2 production intake
+Candidate runtime derivatives only; originals retained privately. Vegetation archive: 526931 bytes, expected SHA-256 691d8a6fed71209ea31ce61bc48cf0f3b5d92b5bb90c7296775488ed8275f551. Four owner-reviewed 512x512 RGBA sprites. ZIP intake is not runtime integration. Verify bytes, internal manifest, PNG alpha and padding in independent CI before unpacking to runtime asset path. Keep V1 intact.
+
+Ground-obstacles archive: 16 candidates, 1985686 bytes, expected SHA-256 e8859b02ec8ca7df218909c831b0cc72ceeed10750823cdf02e112244b3cf92f. Independent repository ZIP and manifest checks pending.
+
+Family reuse: environmental sprites, travelers and generic interface art are candidates for reuse across GridMates. Preserve stable IDs, exact source revisions and approved style references. Course composition, graph, rules and UI behavior remain product-specific. Package only selected derivatives; do not replace approved Sudoku assets or impose new gameplay on other titles. Destination-specific visual and functional checks required.
+
+## V2-03C — structures and travelers
+Original archive: 3283593 bytes; SHA-256 dc6ff2fb6a998b8c426bd3e8d3ef4433fece6a67b46229403372259e1eae4d2b. Twenty candidates (8 buildings, 8 crossings, 4 travelers). Independently retrieved private archive: ZIP CRC, exact member set, all 20 manifest hashes, decoded 512x512 RGBA, alpha bounds and transparent pixels passed. Whole-blob upload encountered connection error; ten raw binary parts (360000 bytes each except final 43593) uploaded using hub split-archive fallback. Local Git blob IDs matched all ten returned IDs. Reassemble in lexical order with `cat structures-travelers/part-*.bin > structures-travelers.zip` from this directory; independently verify original ZIP SHA-256 and member contract before runtime import. No runtime or release change. Essential UI 47 candidates remain private pending transfer.
+
+## V2-03D — essential UI archive
+Original ZIP 6895840 bytes, SHA-256 e65d81a4cadeb32d54c4c85b2d344129b5f50582bb126a8766d5f1d14d0241a7. 47 candidates. Fresh local ZIP CRC passed; all 20 returned Git blob SHA-1 fingerprints match locally computed raw chunk IDs. Transfer in batches of 8/8/4 avoids connector call limit. Reassemble from this directory using `cat essential-ui/part-*.bin > essential-ui.zip` (19 parts of 360000 bytes and final 55840 bytes). All 87 candidates now staged, not runtime-integrated. Next independent repository-side reconstruction, manifest/decoded image checks and selective runtime import. Preserve V1 and NO SIGN / NO SHIP.

@@ -17,18 +17,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Download immutable QA1677 procedural baseline
+      - name: Download immutable QA2342 redesigned candidate
         uses: actions/download-artifact@v4
         with:
-          run-id: "45308168694"
-          name: Crossroads-Android-QA-1677-caf832d4a57ad5489437935aac6d1de3fe6bc923
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: qa-archives/base
-      - name: Download immutable QA1678 illustrated candidate
-        uses: actions/download-artifact@v4
-        with:
-          run-id: "45309598813"
-          name: Crossroads-Android-QA-1678-6f173a4afc9c2adafee2475f35ff0522efcdbbb1
+          run-id: "49448810352"
+          name: Crossroads-Android-QA-2342-b60508a81791e39b3a305bf5870a6fdc5b9f9ba1
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: qa-archives/next
       - name: Prepare APK verification and screenshot script
@@ -48,7 +41,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Compare procedural, atlas and Storybook on one saved race
+      - name: Capture home, traveler details, live and full-map views
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -62,7 +55,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Crossroads-VISUAL92-integrated-art-review-${{ github.sha }}
+          name: Crossroads-UI14E-QA2342-review-${{ github.sha }}
           path: |
             qa-evidence/*.png
             qa-evidence/*.json

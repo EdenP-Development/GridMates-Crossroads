@@ -2,6 +2,8 @@ package com.playereden.gridmates.crossroads
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
@@ -121,21 +124,38 @@ internal fun TabletopSeatPlate(
     status: String,
     modifier: Modifier = Modifier,
     accessibleName: String = name,
-    stackLabel: Boolean = false
+    stackLabel: Boolean = false,
+    onOpenDetails: (() -> Unit)? = null
 ) {
+    val interactionModifier = if (onOpenDetails != null) Modifier.heightIn(min = 48.dp)
+        .clickable(role = Role.Button, onClickLabel = "Player details", onClick = onOpenDetails) else Modifier
+    // One restrained turn-change cue; no perpetual pulsing or layout movement.
+    // Compose animation duration scale is respected, and input remains immediate.
+    val activeTint by animateColorAsState(
+        targetValue = if (active) Color(0xFF4A674D) else Color(0xFF302D26),
+        animationSpec = tween(180),
+        label = "seat-turn-tint"
+    )
+    val pawnLift by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = tween(180),
+        label = "seat-token-lift"
+    )
     Surface(
-        modifier = modifier.semantics(mergeDescendants = true) {
+        modifier = modifier.then(interactionModifier).semantics(mergeDescendants = true) {
             contentDescription = TabletopMaterials.label(seatIndex, accessibleName, status, shielded)
         },
-        color = if (active) Color(0xFF4B6046) else Color(0xFF3D3529),
+        color = activeTint,
         contentColor = Color(0xFFFFF1D5),
-        shape = RoundedCornerShape(13.dp),
-        border = BorderStroke(if (active) 1.8.dp else 1.dp,
-            if (active) Color(0xFFF0D99F) else Color(0xFF937954)),
-        shadowElevation = if (active) 4.dp else 1.dp
+        shape = RoundedCornerShape(10.dp),
+        border = if (active) BorderStroke(1.5.dp, Color(0xFFE6CC8E)) else null,
+        shadowElevation = if (active) 3.dp else 0.dp
     ) {
         val pawn: @Composable () -> Unit = {
-            Box(contentAlignment = Alignment.Center) {
+            Box(contentAlignment = Alignment.Center,
+                modifier = Modifier.graphicsLayer {
+                    translationY = -1.dp.toPx() * pawnLift
+                }) {
                 Canvas(Modifier.size(26.dp).clearAndSetSemantics { }) {
                     val c = Offset(size.width / 2f, size.height / 2f)
                     val radius = size.minDimension * 0.42f
@@ -143,9 +163,13 @@ internal fun TabletopSeatPlate(
                         center = c + Offset(0f, 2.dp.toPx()))
                     drawCircle(TabletopMaterials.brass, radius * 1.13f, center = c)
                     drawCircle(Color(0xFFFFF3D7), radius * 0.99f, center = c)
-                    drawCircle(seatColor, radius * 0.84f, center = c)
-                    drawCircle(Color.White.copy(alpha = 0.24f),
-                        radius * 0.29f, center = c - Offset(radius * 0.26f, radius * 0.28f))
+                    drawCircle(Brush.radialGradient(
+                        colors = listOf(seatColor.copy(alpha = 1f), seatColor, Color(0xFF282820)),
+                        center = c - Offset(radius * .28f, radius * .30f),
+                        radius = radius * 1.65f
+                    ), radius * .84f, center = c)
+                    drawCircle(Color.White.copy(alpha = .23f),
+                        radius * .22f, center = c - Offset(radius * .27f, radius * .30f))
                 }
                 Text((seatIndex + 1).toString(), color = Color.White,
                     fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -162,7 +186,7 @@ internal fun TabletopSeatPlate(
                     pawn()
                     if (shielded) Text("◆", color = Color(0xFFF6D48D), fontSize = 10.sp)
                 }
-                Text(name, fontSize = 12.sp, maxLines = 2,
+                Text(name, fontSize = 13.sp, maxLines = 2,
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     color = Color(0xFFFFF0D4))
@@ -178,7 +202,7 @@ internal fun TabletopSeatPlate(
             Spacer(Modifier.width(4.dp))
             Text(name, modifier = Modifier.weight(1f, fill = false),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
-                fontSize = 12.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                 color = Color(0xFFFFF0D4))
             if (shielded) {
                 Spacer(Modifier.width(2.dp))
@@ -211,8 +235,8 @@ internal fun TabletopActionTile(
         animationSpec = tween(95),
         label = "tabletop-tile-contact"
     )
-    val bg = if (warm) Color(0xFFD4AE68) else Color(0xFF3D624A)
-    val ink = if (warm) Color(0xFF30291F) else Color(0xFFFFF3D6)
+    val bg = if (warm) Color(0xFFD4AE68) else TabletopLabelPalette.darkPaper
+    val ink = if (warm) TabletopLabelPalette.darkInk else TabletopLabelPalette.lightInk
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -223,7 +247,7 @@ internal fun TabletopActionTile(
         color = if (enabled) bg else Color(0xFFD5CEBC),
         border = BorderStroke(2.dp,
             if (enabled) TabletopMaterials.brass else Color(0xFFB2A58B)),
-        shadowElevation = if (enabled) 2.dp else 0.dp
+        shadowElevation = if (!enabled) 0.dp else if (pressed) 1.dp else 3.dp
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -236,12 +260,10 @@ internal fun TabletopActionTile(
                 Text(title, color = if (enabled) ink else Color(0xFF786C59),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                    textAlign = TextAlign.Center)
                 Text(detail, color = if (enabled) ink else Color(0xFF786C59),
                     style = MaterialTheme.typography.labelSmall,
-                    textAlign = TextAlign.Center, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis)
+                    textAlign = TextAlign.Center)
             }
         }
     }
@@ -255,17 +277,11 @@ internal fun TabletopActionTray(
 ) {
     Surface(
         modifier = modifier,
-        color = TabletopMaterials.walnut,
-        shape = RoundedCornerShape(17.dp),
-        border = BorderStroke(1.5.dp, TabletopMaterials.brass),
+        color = TabletopMaterials.paper,
+        shape = RoundedCornerShape(15.dp),
+        border = BorderStroke(1.dp, TabletopMaterials.brass),
         shadowElevation = 6.dp
     ) {
-        Surface(
-            modifier = Modifier.padding(2.dp),
-            color = TabletopMaterials.paper,
-            shape = RoundedCornerShape(14.dp),
-        ) {
-            content()
-        }
+        content()
     }
 }

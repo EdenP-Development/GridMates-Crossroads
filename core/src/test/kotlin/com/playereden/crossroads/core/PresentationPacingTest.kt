@@ -37,7 +37,7 @@ class PresentationPacingTest {
         val first = state(listOf("S"))
         val last = state(listOf("S", "A", "B", "C"))
         assertEquals(3, PresentationPacing.stepsMoved(first, last))
-        assertEquals(3L * 205L + 220L,
+        assertEquals(3L * 360L + 500L,
             PresentationPacing.waitForMovement(first, last, PresentationSpeed.COZY))
     }
 
@@ -51,7 +51,7 @@ class PresentationPacingTest {
         val a = state(listOf("S", "A"))
         val event = EncounterNote(1, "You", "Friendly scarecrow", "Gained a shield", "benefit")
         val b = state(listOf("S", "A"), listOf(event))
-        assertEquals(480L, PresentationPacing.waitForMovement(a, b, PresentationSpeed.COZY))
+        assertEquals(1200L, PresentationPacing.waitForMovement(a, b, PresentationSpeed.COZY))
         assertEquals(0L, PresentationPacing.waitForMovement(a, a, PresentationSpeed.COZY))
     }
 
@@ -59,8 +59,8 @@ class PresentationPacingTest {
         val cozy = PresentationSpeed.COZY
         val brisk = PresentationSpeed.BRISK
 
-        assertEquals(11, cozy.dieFrames)
-        assertEquals(1375L, cozy.diePreviewDurationMillis())
+        assertEquals(12, cozy.dieFrames)
+        assertEquals(1852L, cozy.diePreviewDurationMillis())
         assertEquals(8, brisk.dieFrames)
         assertEquals(680L, brisk.diePreviewDurationMillis())
         assertTrue(brisk.diePreviewDurationMillis() < cozy.diePreviewDurationMillis())
@@ -71,6 +71,25 @@ class PresentationPacingTest {
             assertEquals(pace.diePreviewDurationMillis(), frames.sum())
             assertTrue(frames.zipWithNext().all { (a, b) -> b > a })
             assertTrue(frames.last() > frames.first() * 2L)
+        }
+    }
+
+    @Test fun encounterRevealRetainsReadingWindowAfterLongMovement() {
+        assertEquals(2100L, PresentationPacing.encounterRevealMillis(PresentationSpeed.COZY, 0L))
+        assertEquals(1250L, PresentationPacing.encounterRevealMillis(PresentationSpeed.BRISK, 0L))
+        assertEquals(4500L, PresentationPacing.encounterRevealMillis(PresentationSpeed.COZY, 3500L))
+        assertEquals(1650L, PresentationPacing.encounterRevealMillis(PresentationSpeed.BRISK, 1000L))
+        assertEquals(2100L, PresentationPacing.encounterRevealMillis(PresentationSpeed.COZY, -1L))
+    }
+
+    @Test fun botTurnOpeningAndWithinTurnDecisionsHaveDistinctPacing() {
+        for (speed in PresentationSpeed.values()) {
+            assertEquals(speed.aiBreathMillis, PresentationPacing.aiDecisionDelay(Phase.ROLL, speed))
+            for (phase in listOf(Phase.ROUTE, Phase.ENCOUNTER, Phase.TARGET)) {
+                val pause = PresentationPacing.aiDecisionDelay(phase, speed)
+                assertEquals(if (speed == PresentationSpeed.COZY) 250L else 50L, pause)
+                assertTrue(pause > 0L && pause < speed.aiBreathMillis)
+            }
         }
     }
 

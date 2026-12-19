@@ -47,6 +47,15 @@ internal object CrossroadsFinishCopy {
 
     fun isLocalWinner(winnerName: String): Boolean = winnerName == "You"
 
+    fun perspectiveHeadline(winnerName: String, localWon: Boolean?): String =
+        if (localWon == true) "You won the race!" else "$winnerName wins!"
+
+    fun perspectiveMessage(localWon: Boolean?): String = when (localWon) {
+        true -> "A trail well traveled. Ready for another adventure?"
+        false -> "Every trail is a new chance. Ready for another race?"
+        null -> "The race is complete. Ready for another adventure?"
+    }
+
     /** This copy describes the actual finish decision, not a generic rule. */
     fun fairFinishExplanation(receipt: FairFinishReceipt, displayName: (String) -> String = { it }): String {
         if (receipt.finishers == 1) {
@@ -136,15 +145,18 @@ internal fun CrossroadsResultsContent(
     modifier: Modifier = Modifier,
     finishReceipt: FairFinishReceipt? = null,
     displayName: (String) -> String = { it },
-    displayNarrative: (String) -> String = { it }
+    displayNarrative: (String) -> String = { it },
+    localSeatIndex: Int? = null
 ) {
     val winnerIndex = state.winnerIndex
     val winnerName = winnerIndex?.let { state.players.getOrNull(it)?.name } ?: "A player"
+    val localWon = localSeatIndex?.let { winnerIndex == it }
     val roundCount = (state.turn - 1) / state.players.size + 1
     val equalRound = courseId.endsWith(DecisionLab.V5_SUFFIX)
     val winnerFinishNode = winnerIndex?.let { state.players.getOrNull(it)?.position }
     val lastEncounter = state.encounters.lastOrNull()
 
+    var showTravelerDetails by remember { mutableStateOf(false) }
     val victoryArtwork = rememberOptionalCrossroadsArt(CrossroadsArtSlot.RESULT_VICTORY)
     // A short optional visual reveal makes crossing the finish feel conclusive.
     // Compose honors the device's reduced/disabled animator duration scale.
@@ -167,16 +179,8 @@ internal fun CrossroadsResultsContent(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        if (victoryArtwork != null) {
-            Image(
-                bitmap = victoryArtwork,
-                contentDescription = null, // Winner and time remain readable text.
-                modifier = Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(12.dp)),
-                contentScale = ContentScale.Crop
-            )
-        }
         TabletopPanel(
-            color = if (CrossroadsFinishCopy.isLocalWinner(winnerName))
+            color = if (localWon == true)
                 Color(0xFFE4EAD5) else Color(0xFFF0E5CF),
             corner = 15.dp,
             elevation = 2.dp,
@@ -191,19 +195,29 @@ internal fun CrossroadsResultsContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CrossroadsFinishSeal(Modifier.size(48.dp))
+                CrossroadsFinishSeal(Modifier.size(62.dp))
                 Column(modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        CrossroadsFinishCopy.headline(displayName(winnerName)),
-                        style = MaterialTheme.typography.titleMedium,
+                        CrossroadsFinishCopy.perspectiveHeadline(displayName(winnerName), localWon),
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = Evergreen
                     )
+                    Text(CrossroadsFinishCopy.perspectiveMessage(localWon),
+                        style = MaterialTheme.typography.bodySmall, color = Earth)
                     Text(CrossroadsCourse.resultLine(courseId),
                         style = MaterialTheme.typography.bodySmall, color = Earth)
                 }
             }
+        }
+        if (victoryArtwork != null && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f) {
+            Image(
+                bitmap = victoryArtwork,
+                contentDescription = null, // Winner and time remain readable text.
+                modifier = Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Crop
+            )
         }
         if (equalRound) {
             Text(
@@ -214,14 +228,23 @@ internal fun CrossroadsResultsContent(
                 color = Earth
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ResultStat("Rounds", "$roundCount", Modifier.weight(1f))
-            ResultStat("Time", "${elapsedSeconds / 60}m ${elapsedSeconds % 60}s",
-                Modifier.weight(1f))
-            ResultStat("Players", "${state.players.size}", Modifier.weight(1f))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val time = "${elapsedSeconds / 60}m ${elapsedSeconds % 60}s"
+            // Prefer readable labels over a fixed three-column arrangement.
+            if (maxWidth.value / fontScale < 300f) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ResultStat("Rounds", "$roundCount", Modifier.fillMaxWidth())
+                    ResultStat("Time", time, Modifier.fillMaxWidth())
+                    ResultStat("Players", "${state.players.size}", Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ResultStat("Rounds", "$roundCount", Modifier.weight(1f))
+                    ResultStat("Time", time, Modifier.weight(1f))
+                    ResultStat("Players", "${state.players.size}", Modifier.weight(1f))
+                }
+            }
         }
 
         // Show the *complete* last outcome before secondary traveler details,
@@ -248,6 +271,12 @@ internal fun CrossroadsResultsContent(
             }
         }
 
+        TabletopUtilityButton(
+            text = if (showTravelerDetails) "Hide traveler details" else "Traveler details",
+            onClick = { showTravelerDetails = !showTravelerDetails },
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (showTravelerDetails) {
         Text("Travelers", style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold, color = Evergreen)
         state.players.forEachIndexed { index, player ->
@@ -262,8 +291,12 @@ internal fun CrossroadsResultsContent(
                         .background(SeatColors[index % SeatColors.size],
                             androidx.compose.foundation.shape.CircleShape)
                 )
-                Text(displayName(player.name), modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(displayName(player.name), style = MaterialTheme.typography.bodyMedium)
+                    val steps = (player.traversed.size - 1).coerceAtLeast(0)
+                    Text("$steps ${if (steps == 1) "space" else "spaces"} along final trail",
+                        style = MaterialTheme.typography.labelSmall, color = Earth)
+                }
                 Text(
                     when {
                         index == winnerIndex && equalRound -> "Final-round winner"
@@ -277,6 +310,9 @@ internal fun CrossroadsResultsContent(
                     color = if (index == winnerIndex) Evergreen else Earth
                 )
             }
+        }
+        Text("Final trail counts exclude retraced steps. They are not finishing positions.",
+            style = MaterialTheme.typography.labelSmall, color = Earth)
         }
         Text("Match time includes pauses and map inspection.",
             style = MaterialTheme.typography.labelSmall, color = Earth)

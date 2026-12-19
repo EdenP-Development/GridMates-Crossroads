@@ -1,0 +1,26 @@
+name: Crossroads V2 artwork intake
+on:
+  push:
+    branches: ["feature/beta-audio-02-runtime-soundtrack"]
+    paths:
+      - "design/art/imports/v2/**"
+      - "tools/verify_v2_artwork.py"
+      - ".github/workflows/crossroads-v2-artwork.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow==12.3.0
+      - run: python tools/verify_v2_artwork.py --stage "$RUNNER_TEMP/crossroads-v2-candidates"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crossroads-v2-verified-candidates
+          path: ${{ runner.temp }}/crossroads-v2-candidates/catalog.json
+          if-no-files-found: error

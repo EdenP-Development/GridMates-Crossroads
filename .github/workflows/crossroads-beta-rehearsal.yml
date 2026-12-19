@@ -31,7 +31,9 @@ jobs:
           80e8030c5520dde93eeb4a45eb56137b407a57a2c83d65fc0a944df0ff437085  crossroads_ui_core_v1.zip
           EOF
             )
-            python3 tools/import_environment_v2.py "$dir/crossroads_environment_v2.zip"
+            # The December runtime atlas is committed and supersedes the historical import.
+            # Verify the old archive above for provenance, but never overwrite the new export.
+            echo "af0763732805ac85c2eba4ac17184c03bd2354248adbd4ad0a7e8264b929a4c1  app/src/main/assets/art/v1/environment_atlas_v2.png" | sha256sum -c -
             python3 tools/import_ui_core_v1.py "$dir/crossroads_ui_core_v1.zip"
             python3 tools/promote_ui_preview.py
             echo "Original environment atlas and UI source archive verified." >> "$GITHUB_STEP_SUMMARY"
@@ -75,7 +77,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$unsigned" | tee /tmp/crossroads-release-badging.txt
           grep -F "package: name='com.playereden.gridmates.crossroads'" /tmp/crossroads-release-badging.txt
-          grep -F "application-label:'GridMates: Crossroads'" /tmp/crossroads-release-badging.txt
+          grep -F "application-label:'Crossroads'" /tmp/crossroads-release-badging.txt
           "$tools/aapt" dump permissions "$unsigned" | tee /tmp/crossroads-release-permissions.txt
           if grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE)" /tmp/crossroads-release-permissions.txt; then
             echo "ERROR: offline public APK requests network permissions." >&2

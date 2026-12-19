@@ -131,11 +131,28 @@ internal fun DrawScope.tryDrawEnvironmentSprite(
         !boardSide.isFinite() || boardSide <= 0f ||
         !center.x.isFinite() || !center.y.isFinite()) return false
     val diameter = (boardSide * sprite.diameter).roundToInt().coerceAtLeast(1)
-    // A shared contact shadow anchors the cutout to the printed ground.
+    // One shared upper-left light direction for every atlas cell. The
+    // broad, soft ground shadow joins the surrounding terrain wash; the
+    // smaller contact shadow gives the landmark weight without a sticker rim.
     val d = diameter.toFloat()
-    drawOval(Color(0xFF34492D).copy(alpha = .20f),
-        topLeft = center + Offset(-d * .31f, d * .27f),
-        size = Size(d * .68f, d * .15f))
+    val vegetation = sprite in setOf(EnvironmentSprite.OAK, EnvironmentSprite.FIR,
+        EnvironmentSprite.FIR_GROVE, EnvironmentSprite.ORCHARD, EnvironmentSprite.BUSH)
+    val tall = vegetation || sprite == EnvironmentSprite.COTTAGE
+    val shadowCenter = center + Offset(d * (if (tall) .14f else .06f),
+        d * (if (tall) .27f else .18f))
+    val shadowSize = Size(d * (if (tall) .94f else .72f), d * .34f)
+    drawOval(
+        brush = androidx.compose.ui.graphics.Brush.radialGradient(
+            colors = listOf(Color(0xFF34492D).copy(alpha = .24f),
+                Color(0xFF34492D).copy(alpha = .10f), Color.Transparent),
+            center = shadowCenter, radius = shadowSize.width * .5f
+        ),
+        topLeft = shadowCenter - Offset(shadowSize.width * .5f, shadowSize.height * .5f),
+        size = shadowSize
+    )
+    drawOval(Color(0xFF493B27).copy(alpha = .18f),
+        topLeft = center + Offset(-d * .25f, d * .25f),
+        size = Size(d * .57f, d * .12f))
     drawImage(
         image = atlas,
         srcOffset = EnvironmentAtlas.source(sprite),
@@ -143,7 +160,7 @@ internal fun DrawScope.tryDrawEnvironmentSprite(
         dstOffset = IntOffset((center.x - diameter / 2f).roundToInt(),
             (center.y - diameter / 2f).roundToInt()),
         dstSize = IntSize(diameter, diameter),
-        filterQuality = FilterQuality.Medium
+        filterQuality = FilterQuality.High
     )
     return true
 }

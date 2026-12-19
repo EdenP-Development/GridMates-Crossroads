@@ -47,31 +47,39 @@ internal fun TabletopEncounterCard(
     pushHazardSuccessBonus: Int = 0
 ) {
     val shelter = TabletopEncounterPresentation.isShelter(choices)
-    TabletopPanel(modifier = modifier.fillMaxWidth()) {
+    // The action dock already provides the outer parchment frame.
+    // Give the encounter its own colored header without nesting another frame.
+    Column(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth()
-                .padding(horizontal = 9.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+                .padding(horizontal = 2.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = if (shelter) Color(0xFFE1E9D7) else Color(0xFFF0E0C8),
+                shape = RoundedCornerShape(10.dp)
+            ) {
             Row(
+                modifier = Modifier.padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Color(0xFFC7AD76)),
-                    color = Color(0xFFE1D0A9)
+                    border = if (BuildConfig.DEBUG) null else BorderStroke(1.dp, Color(0xFFC7AD76)),
+                    color = if (BuildConfig.DEBUG) Color.Transparent else Color(0xFFE1D0A9)
                 ) {
                     if (artwork != null) {
                         Image(
                             bitmap = artwork,
                             contentDescription = null,
-                            modifier = Modifier.size(62.dp),
-                            contentScale = ContentScale.Crop
+                            modifier = Modifier.size(54.dp),
+                            contentScale = if (BuildConfig.DEBUG) ContentScale.Fit else ContentScale.Crop
                         )
                     } else {
                         Box(
-                            modifier = Modifier.size(62.dp),
+                            modifier = Modifier.size(54.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -87,7 +95,7 @@ internal fun TabletopEncounterCard(
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     Text(
-                        "WOODLAND ENCOUNTER",
+                        if (shelter) "SHELTER" else "HAZARD",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF937341)
@@ -105,6 +113,7 @@ internal fun TabletopEncounterCard(
                         color = Color(0xFF7E674A)
                     )
                 }
+            }
             }
             choices.chunked(2).forEach { pair ->
                 Row(

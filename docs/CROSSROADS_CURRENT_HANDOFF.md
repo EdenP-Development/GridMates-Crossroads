@@ -1,3 +1,103 @@
+# V2-06I continuity checkpoint — December 19, 2026
+
+**NO SIGN / NO SHIP.** Draft PR #126, feature/beta-audio-02-runtime-soundtrack. Preserve owner Build 3005, saves, package identity and certificate.
+
+- V2-06H exact source 5d8a7ac389202d5cfedcd5e4b864aa004807e898 passed Android QA 50452229006/job 155672746149 (:app:testDebugUnitTest, lint, both variant assemblies and dice isolation in logs), rules 50452228980 and integrated artwork 50452228984. Native 50452228994 skipped. Crossing geometry accepted technically, actual visibility pending.
+- V2-06I: four original navigation icons (Home, Map, Journal, Settings) imported from checksum-pinned original essential UI archive. Exact member hash/dimension checks at build, APK isolation check verifies original bytes in QA and absence publicly. QA original selection falls back to existing V1 art or native label; existing V1 12-icon contract unchanged. Map/Home icons already in map/result utilities; QA options button and journal heading now use original art alongside unchanged labels/semantics, Home More options adds settings art only in QA. Narrow scoreboard Map remains text-only to preserve seat width. New pure regression covers mapping, QA gating, dimensions and unchanged V1 inventory. Source pending CI and visual fit/accessibility review.
+- Other original nav art and brighter button states preserved, not imported. Normal bright button samples showed insufficient cream-ink median contrast; retain existing control chrome until state-specific treatment and real screenshot verification.
+- ESIP main cdee11e8fb89891f5ada915d185b1c15eb662f80: isolated starter inventory/security study only, no product migration. LL-042D/044 retained. No graph, save, network, signing or public artwork change.
+- Next inspect exact-head CI; refine original button artwork for wide controls using appropriate contrast and fallback, then consolidate current native gameplay/Home screenshots. Owner visual acceptance remains ungranted.
+
+Historical handoff follows.
+
+# V2-06H continuity checkpoint — December 19, 2026
+
+**NO SIGN / NO SHIP.** Draft PR #126, feature/beta-audio-02-runtime-soundtrack. Preserve owner Build 3005 and all existing saves, package identities and certificates.
+
+- V2-06G verified exact head 2f911298bb17fbb3f7af0b1cd36a5d07ccf1ae13: Android QA 50434782965 job 155616670965 built both variants and explicitly verified six original V2 dice member hashes in QA only; rules 50434782939 and integrated artwork 50434782927 passed. Native 50434782935 skipped, so actual game appearance still unaccepted.
+- V2-06H: independently recovered original structures/travelers ZIP (3,283,593 bytes, dc6ff2fb6a998b8c426bd3e8d3ef4433fece6a67b46229403372259e1eae4d2b); inspected the wooden, stone and covered bridge originals (all three member hashes matched). These are side-facing or angled illustrations, some with baked water; retain for later compatible UI/scene use rather than force them onto the top-down playable edges. Brookside decorative stream previously crossed within .0021 normalized units of L4. Adjusted only the artwork bend, now intersects actual R1–R2 and L3–L4 near their interiors; same curve controls used by renderer and intersection plan. Shared existing standalone overhead timber deck, constrained to the owning edge, with a width hint for the QA trail. Existing Woven default curve/drawing retained. Routes remain authoritative and render over crossings. Added deterministic real-board regression for both intersections, clearance, valid span and angle. New source CI/native fit still pending; no bridge sprite imported or new graph, save, signing or public artwork change.
+- ESIP hub main reviewed 3ed53a5c1f36644b363dbc57a98629c5d531eb47: registry Eden Ready checkpoint and isolated starter consolidation only; no Crossroads migration. Existing LL-042D and LL-044 retained.
+- Next verify exact-head CI, actual native deck visibility at gameplay and full-map zoom (ensure routes remain readable), then remaining gameplay controls and Home. Do not claim visual signoff from source/CI alone.
+
+Historical handoff follows.
+
+# V2-06G continuity checkpoint — December 18, 2026
+
+**NO SIGN / NO SHIP.** Draft PR #126, branch feature/beta-audio-02-runtime-soundtrack. Preserve owner Build 3005 and existing package/certificate/saves. No public artwork promotion.
+
+- Last verified runtime f38b4b5fe301b173fc7ddef03e1bae4973b48195 (V2-06F original traveler detail portraits), Android QA 50255791597, rules 50255791554, artwork 50255791536 passed; native 50255791556 skipped. V2-06E turn strip 17b745e also passed all three applicable checks. V2-06A–F retained on branch.
+- V2-06G: original essential UI ZIP recovered and independently verified (6,895,840 bytes, SHA256 e65d81a4cadeb32d54c4c85b2d344129b5f50582bb126a8766d5f1d14d0241a7); all six dice member hashes, dimensions and visible pip counts match manifest. Selective debug-only extraction from preserved 20 parts, exact member pins, existing generated asset directory (not drawable resources), no public import. Dice UI uses clamped display value only, asynchronous sample-size-2 decode and existing deterministic Canvas fallback; real roll, player identity, accessibility labels and animation timings unchanged. APK check asserts six exact hashes in QA and absence in unsigned public variant. New unit test covers asset mapping and clamping. Exact new-source CI and native visual evidence pending.
+- ESIP main 47be4185fbcc0892323e727f90325224ce7ce78f: updated LL-044 generated drawable collision lesson; QA uses dedicated asset paths, no duplicate static path found. Existing LL-042D versioned run restriction retained; no rerun of versioned APK workflow. ECO starter pilots do not authorize product toolchain migration.
+- Next verify CI and current-source native visuals for dice preview, result and small HUD; then original crossing art, remaining controls and Home. Preserve no-sign/no-ship until owner visual and physical acceptance, rights and signed upgrade checks. Central hub only for material reusable findings.
+
+Historical handoff follows.
+
+# V2 continuity checkpoint — December 16, 2026
+
+**NO SIGN / NO SHIP.** Latest verified runtime source b19bde0affc556c598fa1aead809eea580e93298. PR #126 remains draft; preserve existing signed owner build, saves and release identity.
+
+- All 87 artwork candidates staged and independently verified (run 49694019277); selective runtime imports only.
+- V2-05A 1a71da4: Brookside composition and compact map layout. V2-05B a0a8104: Balance Preview graph-aware scenery. V2-05C fa64152: matte QA trails. V2-05D b19bde0: traveler artwork.
+- Android QA 49708893387, rules 49708893409 (retry following Maven HTTP 429, LL-042), and integrated artwork 49708893312 passed. Integrated artwork workflow targets historical QA2342; current-source native visual acceptance remains outstanding; native workflow skipped.
+- Next: validate actual original UI manifest and integrate six dice faces, then crossings, gameplay controls, traveler details and home. Previous dice source operation did not complete; no dice commit or verified runtime integration.
+- ESIP relevant hub review: 5246caaf2533674aa0c3abd267e2df383cc4a206; LL-001, LL-005, LL-016, LL-042, EDT-09/10 and artwork pipeline. Use authorized development routes; no Codex without owner approval. Hub artwork inventory synchronization remains outstanding. No new infrastructure, regeneration or signing.
+
+Historical handoff follows.
+
+# CURRENT HANDOFF — December 14, 2026 — VISUAL REDEVELOPMENT V2 (owner directed)
+
+**NO SIGN / NO SHIP.** Owner rejected commercial visual readiness after reviewing native QA2342 imagery. Passing CI and earlier implementation checklists are not visual approval. Preserve owner Build 3005 and tested runtime baseline fdf1c95cbd79f4f8b551763a7718d71b9dcdb894; QA2342 merge b60508a81791e39b3a305bf5870a6fdc5b9f9ba1, artifact 16837142979, Android #1342 and Rules #674 passed. Native #24/run 49450227730 passed eight captures, archive 16836164491. Test-only head c7a06e85ce5848f627bc69415e94cda19a5012dd, Android #1343 and Rules #675 passed. No signing initiated. Retain existing public package, certificate, engine, saves, audio, mechanics and offline scope. See [visual redevelopment charter](CROSSROADS_VISUAL_REDEVELOPMENT_V2.md). This supersedes ALL older active instructions below. Previous signing workflow imports historical atlas; must correct and verify packaged artwork before any later signing.
+
+## Shared troubleshooting and lessons learned — portfolio operating practice
+
+Before investigating a material issue, search the [Eden shared lessons learned library](https://github.com/EdenP-Development/Eden-Development-Standards/blob/main/LESSONS_LEARNED.md). This project owns recording reusable issues, meaningful failed attempts, verified fixes, workarounds and prevention lessons in the hub as they occur or at normal milestones. Link exact source/test evidence and distinguish confirmed causes from hypotheses. Keep detailed logs here; sanitize public hub entries and keep private data/locators out of public Git. If hub access is unavailable, record the pending lesson in this handoff and synchronize when authorized access returns. No duplicate reports, trivial-bug logging, or extra release gate.
+
+# CURRENT HANDOFF — December 14, 2026 — BETA1-RC.8
+
+This section supersedes older active checkpoints. Preserve historical evidence below.
+
+- Draft PR #126, branch feature/beta-audio-02-runtime-soundtrack, target release/beta-1-candidate. Latest fully verified source e8e6140d45a71feec1937bdfdc382d83d42ccbae: rules #632 (49352570877), Android #1263 (49352570681), QA2263 artifact 16790954284; actual merge checkout 4475c926eea1bf639673d56545453f54614718f0. Release evidence artifact 16792177324. QA is NOT a public upgrade for owner build 3004.
+- Startup branding/foreground gating, asynchronous startup data and settings, Media3 ExoPlayer 1.8.0 migration, playback-policy regression tests, six pinned offline soundtrack assets and unsigned public permission checks passed automated CI. No physical acoustic/latency or save-preserving upgrade claim.
+- Rights evidence: release inventory and embedded legal-file collection/byte comparison passed at 469c15d (Android #1261); evidence 16784419056. 71 resolved artifact entries, 25 with embedded legal files, 46 requiring upstream review; 35 packaged evidence files. Supplement e8e6140 preserves nine upstream source references and five distinct license texts. Exact AndroidX module/version notices, Guava auxiliary artifacts and other runtime-specific obligations still open; no blanket license clearance. RC.8 commit 49b53d2 verifies supplemental license bytes in actual unsigned APK and archives them; CI pending.
+- Hub BUS-02 and AUDIO-05 applicable; last hub checked 7e8ff14. Existing owner signing workflow is manual-only, exact-reviewed release branch SHA, isolated build/sign jobs and pinned original certificate; no connector dispatch/environment verification action discovered. Do not add secret-bearing automatic triggers or rotate keys. Confirm highest previously distributed owner version (at least 3004), private environment/custody, exact reviewed source and artifact visibility before authorized signing. No publication, merge or signing occurred.
+- Resolve final rights receipt (including soundtrack distribution entitlement, asset provenance and all required notices), verify release lint and signed soundtrack/notice integrity, then produce one permanent candidate using established certificate. Physical install-over/save retention, actual playback/focus/lifecycle and full game acceptance remain owner/device gates. Public scope remains offline Quick/Classic/Long, Solo AI and Pass & Play; no speculative gameplay expansion.
+
+Next practical work: inspect RC.8 evidence, reconcile missing upstream notices and source/archive rights; verify trusted signing route using existing protected environment. Retain existing verified QA2263 and owner3004. No Codex unless explicitly approved.
+
+---
+
+# HISTORICAL HANDOFF — December 5, 2026 — POLISH-01F.4
+
+This section supersedes all older "active" checkpoints below. Historical evidence is retained, not current instructions.
+
+## Baseline and direction
+- Repository EdenP-Development/GridMates-Crossroads; runtime branch feature/beta-audio-02-runtime-soundtrack; draft PR #126 targets release/beta-1-candidate. No merge or public publication.
+- Latest verified repository head 334660ae60ec62db6eadcfcd67ea23864c119831; runtime unchanged since 67f1629172e30f41ad1a70d5826ff3be45120f01.
+- Rules #614 run 47592970261 and Android QA #1229 run 47592970459 passed; native #74 skipped. Source-only unsigned public validation is not a soundtrack-equipped signed candidate.
+- Public Beta 1: original offline Quick/Classic/Long, Solo AI and Pass & Play, local saves/records/backup. Nearby and experimental rules/courses/styles remain QA-only.
+- Preserve existing signed owner build 3004, public package and certificate; no replacement key, save migration or speculative scope expansion.
+
+## Completed source work
+- BETA-AUDIO-02: shared six-track soundtrack import pins, playback, rotation, Music Corner and independent effects. Private asset packaging/physical acceptance open.
+- BETA-ENGAGE-01: route forecasts, target consequences, accurate encounter presentation, pacing, camera tracking, results and rematch.
+- POLISH-01A–E: adaptive home, board markers/pawn layering, action guards/route comparison, guide and accessibility, Music Corner layout, track persistence/status and bounded audio recovery. Source CI passed, not physical signoff.
+- POLISH-01F: source branding/palette/public presentation audits and README/handoff consolidation. Physical visual acceptance and unresolved overhead bridge audit not waived.
+- Acceptance references: docs/BETA_POLISH_01_HOME_ACCEPTANCE.md, docs/BETA_POLISH_01_BOARD_ACCEPTANCE.md, docs/BETA_POLISH_01_CONTROLS_ACCEPTANCE.md, docs/BETA_ENGAGE_01_PACING_ACCEPTANCE.md, docs/BETA_ENGAGE_01_RESULTS_ACCEPTANCE.md; PR #126 comments 7448381775 (guide), 7448926059 (audio), 7449191519 (public surface).
+- No separate mandatory tutorial, new economy, additional boards or cosmetic collection before Beta 1.
+
+## Next action: POLISH-01G / release readiness
+1. Verify exact candidate ancestry, integrated CI and artifact identity. Avoid repeated doc-only builds; use PR comments when CI is active.
+2. Recover existing private shared Tabletop Strategy v0.1 archive via approved hub storage/custody processes. Expected SHA256 e8f5c886cedb81881d23a4a8075ed33aa803ff9be77ffa2d58bc276099875fcd. Verify six stored member hashes using tools/check_soundtrack_apk.py; Gradle crossroadsSoundtrackZip. Never publish archive/private URLs/secrets. Source-validation-only flag must not be used for distribution.
+3. Reconcile trusted private signing path on reviewed source, preserve public certificate e13d5b336c01a7ca4f29e83072ac304adc3a4233cf484b43268a88aec3f28914 and versionCode greater than existing owner 3004 (check actual highest distributed version before selection). QA certificate/package cannot substitute. No automatic secret-bearing PR build.
+4. Consolidate one signed owner candidate and practical physical acceptance session: install-over/save continuity, complete races, UI/board/bridge/map, guide/TalkBack, music and effects, interruptions, actual artwork, results/rematch. Preserve earlier builds and receipts.
+5. Review actual public APK, permissions, provenance, storefront and support/privacy requirements; publication only after acceptance and owner authorization.
+
+Regular chat primary; use existing hub processes, GitHub and Work for substantial work where needed. Codex last resort with owner approval. Minimize owner manual steps; do not claim unavailable private artifacts or physical tests have been recovered/executed.
+
+---
+
+# Historical checkpoints (not current)
+
 # Active release checkpoint — BETA-ITCH-06A successful isolated signing rehearsal
 
 Verified release head bf5bc04f956bc0bc2236943bf4797ed22aa28dcb, QA checkout 1a9e4863ad9e9974d1f697d8e10fe2bb455193a2. Rehearsal #5 run 46123094362 build job 140911634383 and sign job 140912779892 both passed. Logs show lintRelease and compilation successful, public package com.playereden.gridmates.crossroads version 3005/0.1.0, only app-specific dynamic receiver permission, transferred unsigned APK SHA256 check passed twice, disposable APK v2/v3 verified and alignment check passed. Disposable certificate 311d574136e9b46f494f1b9acc78c59475849e9cb07a0135803ca68c785deb56 is NOT public identity; no signed rehearsal artifact. QA #1099 run 46123094277 job 140911650160 passed debug unit/lint/build and unsigned public checks; QA2099 package .qa, expected QA certificate 75cc3c896247d71fbd51f7a3ed41f90c8218a8a5a70df8c0f6b494b5cc23d419, all four network permissions, 16 UI assets. QA archive 15254412822, 20337786 bytes, ZIP digest ec53eeb482f6b47520e34f9f0c8582f7fe1fc0cbc43967c1ac2cdc75999ebce3, expiry Dec 12 07:57 UTC; not independently downloaded. Not a public beta. Prior owner QA2072 remains test evidence. Runtime split verified automated only, not physical.

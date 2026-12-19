@@ -1,0 +1,3 @@
+# V2-05A — physical-device feedback and first composition pass
+Owner screenshots: Woven Balance Preview (bare background), Woven Trail (existing illustrated scenery), home and traveler dialog. Neither proves Brookside V2. Owner authorized comprehensive visual redevelopment. Preserve tested race rules, graph, camera, saves and signing; QA only.
+First pass: clustered original Brookside sprites, softened region pockets, deterministic ground texture, layered stream, clip scenery to board bounds; remove redundant full-map overview heading and place legend/action closer to the square board without distorting coordinates. Native acceptance pending. Woven/preview consistency, paths/bridges, travelers, gameplay material system and home remain open. No sign / no ship.

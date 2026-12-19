@@ -3,6 +3,8 @@ package com.playereden.gridmates.crossroads
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,6 +74,12 @@ internal fun DieFace(
     val dieModifier = if (announceFace)
         modifier.semantics { contentDescription = "Die showing $shown" }
     else modifier.clearAndSetSemantics { }
+    val illustratedFace = rememberV2DiceFaces(BuildConfig.DEBUG).getOrNull(shown - 1)
+    if (illustratedFace != null) {
+        Image(bitmap = illustratedFace, contentDescription = null,
+            modifier = dieModifier, contentScale = ContentScale.Fit)
+        return
+    }
     Canvas(
         modifier = dieModifier
     ) {
@@ -158,9 +166,9 @@ internal fun RouteChoiceSummary(label: String, description: String, risk: String
             Text(
                 label,
                 modifier = Modifier.weight(1f),
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = PineInk,
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.titleSmall
             )
             Surface(
                 color = accent.copy(alpha = 0.12f),
@@ -170,9 +178,12 @@ internal fun RouteChoiceSummary(label: String, description: String, risk: String
                     name, color = accent,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
                 )
             }
+            Text("›", color = accent, fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clearAndSetSemantics { })
         }
         if (distance != null) {
             Text(distance.label(), color = PineInk,

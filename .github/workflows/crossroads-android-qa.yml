@@ -4,7 +4,7 @@ on:
   # Draft feature branches are checked by pull_request (one build per head).
   # Keep push CI only for standalone design branches and manual dispatch.
   push:
-    branches: ["design/**", "feature/identity-17-art-import"]
+    branches: ["design/**", "feature/identity-17-art-import", "feature/beta-audio-02-runtime-soundtrack"]
     paths:
       - "app/**"
       - "core/**"
@@ -14,6 +14,9 @@ on:
       - "gradle.properties"
       - "scripts/check_release_surface.py"
       - "tools/check_crossroads_art_pack.py"
+      - "tools/prepare_tabletop_soundtrack.py"
+      - "tools/check_soundtrack_apk.py"
+      - "design/audio/tabletop-transfer/**"
       - ".github/workflows/crossroads-android-qa.yml"
   pull_request:
     paths:
@@ -25,6 +28,9 @@ on:
       - "gradle.properties"
       - "scripts/check_release_surface.py"
       - "tools/check_crossroads_art_pack.py"
+      - "tools/prepare_tabletop_soundtrack.py"
+      - "tools/check_soundtrack_apk.py"
+      - "design/audio/tabletop-transfer/**"
       - ".github/workflows/crossroads-android-qa.yml"
 permissions:
   contents: read
@@ -50,7 +56,9 @@ jobs:
           80e8030c5520dde93eeb4a45eb56137b407a57a2c83d65fc0a944df0ff437085  crossroads_ui_core_v1.zip
           EOF
             )
-            python3 tools/import_environment_v2.py "$dir/crossroads_environment_v2.zip"
+            # The December runtime atlas is committed and supersedes the historical import.
+            # Verify the old archive above for provenance, but never overwrite the new export.
+            echo "af0763732805ac85c2eba4ac17184c03bd2354248adbd4ad0a7e8264b929a4c1  app/src/main/assets/art/v1/environment_atlas_v2.png" | sha256sum -c -
             python3 tools/import_ui_core_v1.py "$dir/crossroads_ui_core_v1.zip"
             python3 tools/promote_ui_preview.py
             echo "Original environment atlas and UI source archive verified." >> "$GITHUB_STEP_SUMMARY"
@@ -89,10 +97,12 @@ jobs:
           fi
           [[ -n "$sdkmanager_bin" ]] || { echo "Android SDK cmdline tools unavailable"; exit 1; }
           "$sdkmanager_bin" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Reconstruct verified runtime soundtrack
+        run: python3 tools/prepare_tabletop_soundtrack.py
       - name: Build, unit test and lint
         shell: bash
         run: |
-          gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug             "-PcrossroadsQaVersionCode=$QA_CODE" --console=plain
+          gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug             "-PcrossroadsQaVersionCode=$QA_CODE" "-PcrossroadsSoundtrackZip=$PWD/build/tabletop-transfer/runtime.zip" --console=plain
       - name: Publish course decision exposure report
         uses: actions/upload-artifact@v4
         with:
@@ -117,15 +127,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle --no-daemon :app:assembleRelease "-PcrossroadsQaVersionCode=$QA_CODE" --console=plain
+          gradle --no-daemon :app:assembleRelease "-PcrossroadsQaVersionCode=$QA_CODE" "-PcrossroadsSoundtrackZip=$PWD/build/tabletop-transfer/runtime.zip" --console=plain
           unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$unsigned"
+          python3 tools/check_soundtrack_apk.py "$unsigned"
           unzip -p "$unsigned" assets/branding/startup/v1/spudacus.png | sha256sum -c <(echo "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  -")
           unzip -p "$unsigned" assets/branding/startup/v1/gridmates.png | sha256sum -c <(echo "eef6d631cac0b9523f7e0dbebac229f9a2458d36fe2e73e111d251704d9ff292  -")
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$unsigned" | tee /tmp/crossroads-release-badging.txt
           grep -F "package: name='com.playereden.gridmates.crossroads'" /tmp/crossroads-release-badging.txt
-          grep -F "application-label:'GridMates: Crossroads'" /tmp/crossroads-release-badging.txt
+          grep -F "application-label:'Crossroads'" /tmp/crossroads-release-badging.txt
           "$tools/aapt" dump permissions "$unsigned" | tee /tmp/crossroads-release-permissions.txt
           if grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE)" /tmp/crossroads-release-permissions.txt; then
             echo "ERROR: offline public APK requests network permissions." >&2
@@ -136,6 +147,62 @@ jobs:
             exit 1
           fi
           echo "Unsigned public preview compiled with correct package and label. NOT distributable." >> "$GITHUB_STEP_SUMMARY"
+      - name: Capture resolved public runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/release-evidence
+          gradle --no-daemon :app:dependencies --configuration releaseRuntimeClasspath --console=plain > build/release-evidence/release-runtime-dependencies.txt
+          if grep -E ' FAILED([[:space:]]|$)' build/release-evidence/release-runtime-dependencies.txt; then
+            echo "Unresolved release runtime dependency." >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          generated = pathlib.Path("app/build/generated/thirdPartyNotices/assets/third-party-notices")
+          prefix = "assets/third-party-notices/"
+          expected = {p.relative_to(generated).as_posix(): p.read_bytes() for p in generated.rglob("*") if p.is_file()}
+          assert "inventory.txt" in expected and "README.txt" in expected
+          with zipfile.ZipFile("app/build/outputs/apk/release/app-release-unsigned.apk") as apk:
+              names = [n for n in apk.namelist() if n.startswith(prefix) and not n.endswith("/")]
+              assert len(names) == len(set(names)), "Duplicate packaged legal files"
+              actual = {n[len(prefix):]: apk.read(n) for n in names}
+          assert actual == expected, "Packaged legal files differ from generated source"
+          evidence = pathlib.Path("build/release-evidence")
+          inventory = actual["inventory.txt"].decode("utf-8").splitlines()
+          missing = [line for line in inventory if line.endswith("embedded legal files: 0")]
+          (evidence / "notice-inventory.txt").write_text("\n".join(inventory) + "\n")
+          (evidence / "notice-review-required.txt").write_text("\n".join(missing) + "\n")
+          (evidence / "notice-verification.json").write_text(json.dumps({
+              "packaged_files": len(actual),
+              "artifact_entries": len(inventory),
+              "entries_without_embedded_legal_files": len(missing),
+              "sha256_by_path": {n: hashlib.sha256(b).hexdigest() for n,b in sorted(actual.items())}
+          }, indent=2) + "\n")
+          for name, data in actual.items():
+              dest = evidence / "packaged-notices" / name
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_bytes(data)
+          supplement = pathlib.Path("app/src/release/assets/third-party-upstream/LICENSES.txt").read_bytes()
+          with zipfile.ZipFile("app/build/outputs/apk/release/app-release-unsigned.apk") as apk:
+              name = "assets/third-party-upstream/LICENSES.txt"
+              assert apk.namelist().count(name) == 1, "Missing or duplicate upstream license supplement"
+              assert apk.read(name) == supplement, "Upstream license supplement mismatch"
+          (evidence / "upstream-license-supplement.txt").write_bytes(supplement)
+          (evidence / "upstream-license-supplement.sha256").write_text(hashlib.sha256(supplement).hexdigest() + "\n")
+          print("Verified upstream license supplement inside public APK.")
+          print(f"Verified {len(actual)} packaged notice files; {len(missing)} artifact entries require upstream review.")
+          PY
+          cp /tmp/crossroads-release-permissions.txt build/release-evidence/public-permissions.txt
+          sha256sum app/build/outputs/apk/release/app-release-unsigned.apk > build/release-evidence/unsigned-apk.sha256
+          git rev-parse HEAD > build/release-evidence/source-commit.txt
+      - name: Preserve public dependency and packaging evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: Crossroads-release-evidence-${{ github.sha }}
+          path: build/release-evidence/
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify signed APK identity and assemble receipt
         shell: bash
         run: |
@@ -143,6 +210,37 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           test -s "$APK"
+          python3 - "$APK" <<'PY'
+          import hashlib, sys, zipfile
+          pins = [
+              "9b6323262a1ea2924fef63151ea438ed7674f11463c68848bbc18f8daf29a04a",
+              "67756f880a3bc16d1e7f1323dc7782066c39fb8e6927439bf37a84ced21dd9d8",
+              "7db26875cf441dfbcb83a8284ec3263a264fab5f45bcc2976d8f5b47ca8c4734",
+              "c10151235d2dabfe6e1ab2d4ef8d58e65aa34acdb9fac9cdea7f5f6700df7396",
+              "543df264072287247d329d53b32c2a7fbfdc2d4ac5211f5221308522ae6591ed",
+              "c01ad8a3db3449b4deb45882c1206b22a2eb6eba54034f21f393ffb77d248c23",
+          ]
+          with zipfile.ZipFile(sys.argv[1]) as qa, zipfile.ZipFile("app/build/outputs/apk/release/app-release-unsigned.apk") as public:
+              for face, pin in enumerate(pins, 1):
+                  name = f"assets/art/v2/brookside/die_{face}.png"
+                  assert qa.namelist().count(name) == 1, f"Missing or duplicate QA die: {name}"
+                  assert hashlib.sha256(qa.read(name)).hexdigest() == pin, f"QA die hash mismatch: {name}"
+                  assert name not in public.namelist(), f"QA die leaked into public APK: {name}"
+              nav_pins = {
+                  "nav_home.png": "910d9cd7e4aaa55b7a93a1d32c3a3404663bcbea932d1010b7a0e6be41c5aeeb",
+                  "nav_settings.png": "537c1458f0a00304dc53fa0e16edd12fee14fb92f2deca90875659738e873951",
+                  "nav_journal.png": "c1d84245749053d82dc53a8bb9dc464732c7903205a4da57925344b3f496edb6",
+                  "nav_map.png": "b6d9404b930b9e32dc23a1e2d416705526c4819b74e229683aed0b98082a6a85",
+              }
+              for filename, pin in nav_pins.items():
+                  name = f"assets/art/v2/brookside/{filename}"
+                  assert qa.namelist().count(name) == 1, f"Missing or duplicate QA navigation art: {name}"
+                  assert hashlib.sha256(qa.read(name)).hexdigest() == pin, f"QA navigation hash mismatch: {name}"
+                  assert name not in public.namelist(), f"QA navigation art leaked into public APK: {name}"
+          print("Verified six original V2 dice faces in QA only.")
+          print("Verified four original V2 navigation icons in QA only.")
+          PY
+          python3 tools/check_soundtrack_apk.py "$APK"
           unzip -p "$APK" assets/branding/startup/v1/spudacus.png | sha256sum -c <(echo "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  -")
           unzip -p "$APK" assets/branding/startup/v1/gridmates.png | sha256sum -c <(echo "eef6d631cac0b9523f7e0dbebac229f9a2458d36fe2e73e111d251704d9ff292  -")
           "$TOOLS/apksigner" verify --print-certs "$APK" | tee /tmp/crossroads-certs.txt
@@ -153,9 +251,7 @@ jobs:
           for permission in INTERNET ACCESS_NETWORK_STATE ACCESS_WIFI_STATE CHANGE_WIFI_MULTICAST_STATE; do
             grep -F "android.permission.$permission" /tmp/crossroads-qa-permissions.txt
           done
-          if [[ -f design/art/imports/crossroads_environment_v2.zip ]]; then
-            unzip -p "$APK" assets/art/v1/environment_atlas_v2.png | sha256sum -c <(echo "779c42c21558a24ef9eb56f341d465ddeae68061389149bfe17fa00fe53525ab  -")
-          fi
+          unzip -p "$APK" assets/art/v1/environment_atlas_v2.png | sha256sum -c <(echo "af0763732805ac85c2eba4ac17184c03bd2354248adbd4ad0a7e8264b929a4c1  -")
           if [[ -f design/art/imports/crossroads_ui_core_v1.zip ]]; then
             python3 - "$APK" <<'PY'
           import hashlib, json, sys, zipfile
@@ -189,6 +285,8 @@ jobs:
             "sha256":hashlib.sha256(open(name,"rb").read()).hexdigest(),
             "source_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
             "signer_cert_sha256":"75cc3c896247d71fbd51f7a3ed41f90c8218a8a5a70df8c0f6b494b5cc23d419",
+            "soundtrack_verified":True,
+            "soundtrack_archive_sha256":"e8f5c886cedb81881d23a4a8075ed33aa803ff9be77ffa2d58bc276099875fcd",
             "install_over_tested":False,
             "save_preservation_tested":False,
             "physical_device_tested":False

@@ -137,6 +137,23 @@ internal object CrossroadsCameraPreset {
         return minOf(preset, cap)
     }
 
+    /** Manual exploration may bring either world edge into the usable area,
+     * instead of trapping it beneath the fixed HUD or bottom action dock. */
+    fun boundManualVertical(desired: Float, height: Float, worldTop: Float,
+        worldBottom: Float, zoom: Float, topOverlay: Float, bottomOverlay: Float,
+        immersive: Boolean): Float {
+        val ordinary = com.playereden.crossroads.core.CameraGeometry.boundTranslation(
+            desired, height, worldTop, worldBottom, zoom)
+        if (!immersive || height <= 0f || worldBottom <= worldTop ||
+            !topOverlay.isFinite() || !bottomOverlay.isFinite() ||
+            topOverlay < 0f || bottomOverlay < 0f ||
+            topOverlay + bottomOverlay >= height * .90f) return ordinary
+        val center = height * .5f
+        val min = height - bottomOverlay - (center + (worldBottom - center) * zoom)
+        val max = topOverlay - (center + (worldTop - center) * zoom)
+        return if (min <= max) desired.coerceIn(min, max) else (min + max) * .5f
+    }
+
     // Centre of the decision's visible area between HUD and route dock.
     const val FORK_PREVIEW_HEIGHT = .36f
 
@@ -233,6 +250,23 @@ internal object CrossroadsCameraPreset {
  * Coordinates are pixels in the untransformed board canvas.
  */
 internal object CrossroadsPiecePlacement {
+    /** Move the entire display cluster inward together, preserving seat spacing.
+     * Never modifies authored nodes, movement history, or route hit targets. */
+    fun edgeShift(anchor: Offset, count: Int, scale: Float, width: Float, height: Float): Offset {
+        if (width <= 0f || height <= 0f || count !in 1..4 || scale <= 0f) return Offset.Zero
+        val offsets = (0 until count).map { offset(it, count, scale) }
+        val margin = 24f * scale
+        fun shift(origin: Float, minOffset: Float, maxOffset: Float, extent: Float): Float {
+            val low = margin - minOffset
+            val high = extent - margin - maxOffset
+            return if (low <= high) origin.coerceIn(low, high) - origin else 0f
+        }
+        return Offset(
+            shift(anchor.x, offsets.minOf { it.x }, offsets.maxOf { it.x }, width),
+            shift(anchor.y, offsets.minOf { it.y }, offsets.maxOf { it.y }, height)
+        )
+    }
+
     fun offset(rank: Int, count: Int, scale: Float): Offset {
         require(count in 1..4 && rank in 0 until count)
         val spread = 20f * scale

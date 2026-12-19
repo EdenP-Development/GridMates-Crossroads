@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -35,7 +37,8 @@ private fun GuideStep(number: String, title: String, description: String) {
         }
         Column(Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall,
+            Text(title, modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold, color = HelpForest)
             Text(description, style = MaterialTheme.typography.bodyMedium, color = HelpBark)
         }
@@ -70,6 +73,7 @@ internal fun CrossroadsHowToPlayDialog(onDismiss: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text("How to Play",
+                        modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold, color = HelpForest)
                     Column(
@@ -82,7 +86,7 @@ internal fun CrossroadsHowToPlayDialog(onDismiss: () -> Unit) {
                             fontWeight = FontWeight.SemiBold)
                         GuideStep(
                             "1", "Reach the finish first",
-                            "Everyone begins at Start. In Classic rules, the first player to reach Finish wins the race."
+                            "Everyone begins at Start. Quick, Classic and Long use the same standard rules: the first racer to reach Finish wins."
                         )
                         GuideStep(
                             "2", "Roll and travel",
@@ -90,7 +94,7 @@ internal fun CrossroadsHowToPlayDialog(onDismiss: () -> Unit) {
                         )
                         GuideStep(
                             "3", "Choose at a crossroads",
-                            "When a trail branches, choose where to go. Any steps left from your roll continue along your chosen path."
+                            "At a crossroads, tap a highlighted trail or use Compare or Choose Paths. Your remaining steps continue along the path you choose."
                         )
                         GuideStep(
                             "4", "Watch for encounters",
@@ -98,14 +102,15 @@ internal fun CrossroadsHowToPlayDialog(onDismiss: () -> Unit) {
                         )
                         GuideStep(
                             "5", "Use the risk clues",
-                            "High, medium, and low risk describe each trail, not guaranteed outcomes. In Solo, AI chooses its own paths; in Pass & Play, each person decides."
+                            "Compare risk, distance and available route forecasts before choosing. Even a low-risk trail can bring a setback. In Solo, AI chooses its own paths; in Pass & Play, each person decides."
                         )
                         HorizontalDivider(color = HelpBark.copy(alpha = 0.22f))
                         Text("Explore the board",
+                            modifier = Modifier.semantics { heading() },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold, color = HelpForest)
                         Text(
-                            "Pinch to zoom, drag to explore, and double-tap to follow the action again. Cozy and Brisk change only the animation speed, not the odds. Board overview and the journey journal are in Match options (⋯).",
+                            "Pinch to zoom, drag to explore, and double-tap to follow the action again. At a crossroads, Full map lets you inspect the course without choosing a path. Cozy and Brisk change animation speed, not the odds. Board overview and the journey journal are in Match options (⋯).",
                             style = MaterialTheme.typography.bodyMedium,
                             color = HelpBark
                         )
@@ -117,6 +122,7 @@ internal fun CrossroadsHowToPlayDialog(onDismiss: () -> Unit) {
                         if (BuildConfig.DEBUG) {
                             HorizontalDivider(color = HelpBark.copy(alpha = 0.22f))
                             Text("Experimental Solo options (QA)",
+                                modifier = Modifier.semantics { heading() },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold, color = HelpForest)
                             Text("In Lab v5, later racers can finish the round after the first arrival. " +

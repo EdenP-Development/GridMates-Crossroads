@@ -1,0 +1,2 @@
+# V2-05C — QA trail treatment
+Owner QA2356 feedback: wooden rails dominate scenery. Reuse existing earthen renderer in illustrated QA live/overhead views, retain exact graph endpoints, route colors, hit testing and release rendering. Native visual acceptance required. Historic integrated-art QA run 49706797325 tested QA2342, not current source; screenshot step failed with adb errors and AssertionError. Do not treat that run as new APK visual acceptance. Current-source native evidence pipeline remains pending.

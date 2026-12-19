@@ -1,5 +1,13 @@
 package com.playereden.gridmates.crossroads
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.playereden.crossroads.core.BotOpponentConfigurationV1
 import com.playereden.crossroads.core.BotPersonalityV1
 import com.playereden.crossroads.core.BotDifficultyPreviewV1
@@ -66,7 +75,7 @@ internal fun homeOptionsToggleLabel(expanded: Boolean): String =
 
 /** An original miniature travel motif, not an interactive or alternate board. */
 @Composable
-private fun HomeTrailIllustration() {
+private fun HomeTrailIllustration(coverHeight: androidx.compose.ui.unit.Dp = 168.dp) {
     val commissionedArt = rememberOptionalCrossroadsArt(CrossroadsArtSlot.HOME_HERO)
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -78,11 +87,11 @@ private fun HomeTrailIllustration() {
             Image(
                 bitmap = commissionedArt,
                 contentDescription = null, // Nearby game text is the accessible label.
-                modifier = Modifier.fillMaxWidth().height(168.dp),
+                modifier = Modifier.fillMaxWidth().height(coverHeight),
                 contentScale = ContentScale.Crop
             )
         } else {
-        Canvas(Modifier.fillMaxWidth().height(168.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(coverHeight)) {
             val inset = 12f
             val w = (size.width - 2f * inset).coerceAtLeast(1f)
             val h = (size.height - 2f * inset).coerceAtLeast(1f)
@@ -147,11 +156,16 @@ private fun HomeSectionHeading(label: String) {
 /** Course artwork is a decorative preview, not a second navigable board. */
 @Composable
 private fun HomeCourseCard(id: String, label: String, selected: Boolean,
-    onClick: () -> Unit, modifier: Modifier = Modifier) {
+    onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, featured: Boolean = false) {
     val art = rememberOptionalCrossroadsArt(CrossroadsArtCatalog.backplate(id))
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(CrossroadsTabletopFeedback.scale(pressed),
+        tween(if (pressed) 65 else 125), label = "course-contact")
     Surface(
         onClick = onClick,
-        modifier = modifier.semantics {
+        interactionSource = interaction,
+        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale }.semantics {
             this.selected = selected
             contentDescription = CrossroadsCourse.title(id) + ", " + label
         },
@@ -160,10 +174,10 @@ private fun HomeCourseCard(id: String, label: String, selected: Boolean,
         border = androidx.compose.foundation.BorderStroke(
             if (selected) 2.dp else 1.dp,
             if (selected) Color(0xFFE8CE94) else Color(0xFFAA9672)),
-        shadowElevation = if (selected) 3.dp else 1.dp
+        shadowElevation = if (pressed) 1.dp else if (selected) 5.dp else 2.dp
     ) {
         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(48.dp)
+            Box(Modifier.fillMaxWidth().height(if (featured) 132.dp else if (compact) 62.dp else 48.dp)
                 .clip(MaterialTheme.shapes.small)) {
                 if (art != null) {
                     Image(art, contentDescription = null, modifier = Modifier.fillMaxSize(),
@@ -173,6 +187,14 @@ private fun HomeCourseCard(id: String, label: String, selected: Boolean,
                         drawWoodlandBoardArt(id, 0f, 0f, size.width, size.height)
                     }
                 }
+                if (pressed) Box(Modifier.matchParentSize().background(Color(0x260F271B)))
+                if (selected) Surface(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(3.dp),
+                    color = Color(0xFF3D624A), shape = MaterialTheme.shapes.small
+                ) {
+                    Text("✓", color = Color(0xFFFFF5DA), fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
+                }
             }
             Text(label, modifier = Modifier.padding(vertical = 5.dp),
                 color = if (selected) Color(0xFFFFF5DA) else Ink,
@@ -180,6 +202,53 @@ private fun HomeCourseCard(id: String, label: String, selected: Boolean,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 textAlign = TextAlign.Center)
         }
+    }
+}
+
+/** Browsing a card never silently changes the race configuration. */
+@Composable
+private fun HomeCourseCarousel(
+    courses: List<Pair<String, String>>,
+    selectedCourseId: String,
+    onCourseChange: (String) -> Unit
+) {
+    val initial = courses.indexOfFirst { it.first == selectedCourseId }.coerceAtLeast(0)
+    val pager = rememberPagerState(initialPage = initial) { courses.size }
+    val scope = rememberCoroutineScope()
+    val page = pager.currentPage.coerceIn(courses.indices)
+    val (id, label) = courses[page]
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            pageSpacing = 8.dp
+        ) { index ->
+            val (courseId, courseLabel) = courses[index]
+            HomeCourseCard(courseId, courseLabel, selectedCourseId == courseId,
+                onClick = { onCourseChange(courseId) },
+                modifier = Modifier.fillMaxWidth(), featured = true)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TabletopUtilityButton("‹", {
+                scope.launch { pager.animateScrollToPage((page - 1).coerceAtLeast(0)) }
+            }, Modifier.width(48.dp))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${page + 1} / ${courses.size} · $label",
+                    color = Ink, style = MaterialTheme.typography.labelMedium)
+                Text(CrossroadsCourse.title(id), color = Muted,
+                    style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            }
+            TabletopUtilityButton("›", {
+                scope.launch { pager.animateScrollToPage((page + 1).coerceAtMost(courses.lastIndex)) }
+            }, Modifier.width(48.dp))
+        }
+        TabletopUtilityButton(
+            text = if (id == selectedCourseId) "$label · Selected" else "Choose $label",
+            onClick = { onCourseChange(id) }, modifier = Modifier.fillMaxWidth(),
+            dark = id == selectedCourseId
+        )
     }
 }
 
@@ -202,7 +271,8 @@ internal fun CrossroadsHomeScreen(
     onImportProgress: () -> Unit,
     recoveryWarning: String? = null,
     regionalCourseId: String? = null,
-    convergenceCourseId: String? = null
+    convergenceCourseId: String? = null,
+    onAudioSettings: () -> Unit = {}
 ) {
     // The first run is a single tap: 1 human + 1 bot. No room codes or setup screens.
     var seats by remember { mutableIntStateOf(2) }
@@ -219,6 +289,7 @@ internal fun CrossroadsHomeScreen(
     // remain available in an explicit, accessible options section.
     var showExtraOptions by remember { mutableStateOf(false) }
     var showQaCourses by remember { mutableStateOf(false) }
+    var swipeCourses by rememberSaveable { mutableStateOf(false) }
     // Materials' default inactive switch is lavender; make BOTH experimental
     // controls use the same woodland palette at every on/off state.
     val woodlandSwitchColors = SwitchDefaults.colors(
@@ -254,14 +325,22 @@ internal fun CrossroadsHomeScreen(
             modifier = Modifier.fillMaxSize()
                 .verticalScroll(homeScroll)
                 .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
         Text("GRIDMATES · BOARD GAMES",
             style = MaterialTheme.typography.labelMedium, color = Muted)
         // The illustrated course is the game's cover, not a separate text
         // page header followed by a thumbnail.
-        Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)) {
-            HomeTrailIllustration()
+        BoxWithConstraints(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)) {
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            // Short landscape windows and narrow phones need room for setup.
+            // Keep the title legible at larger font scales.
+            val coverHeight = when {
+                fontScale >= 1.3f -> 168.dp
+                maxWidth < 340.dp -> 116.dp
+                else -> 140.dp
+            }
+            HomeTrailIllustration(coverHeight)
             Column(
                 modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
                     .background(Color(0xD9233B2B))
@@ -284,7 +363,7 @@ internal fun CrossroadsHomeScreen(
                 )
             }
         }
-        HomeSectionHeading("PLAY")
+        HomeSectionHeading("Your adventure")
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -307,12 +386,13 @@ internal fun CrossroadsHomeScreen(
             else "You and ${seats - 1} ${if (seats == 2) "AI opponent" else "AI opponents"} · offline",
             style = MaterialTheme.typography.bodySmall, color = Muted
         )
-        Text("Players", style = MaterialTheme.typography.labelMedium, color = Ink,
-            fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Text("Players", style = MaterialTheme.typography.labelMedium, color = Ink,
+                fontWeight = FontWeight.SemiBold)
             (2..4).forEach { count ->
                 TabletopChoicePill(
                     text = "$count",
@@ -322,24 +402,48 @@ internal fun CrossroadsHomeScreen(
                 )
             }
         }
-        HomeSectionHeading("Choose your course")
-        // Short labels keep all three race lengths on one comfortable row
-        // at the owner's real-device font size; the description names the map.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Choose your course", modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold, color = Ink)
+            TextButton(onClick = { swipeCourses = !swipeCourses },
+                modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (swipeCourses) "Compact cards" else "Browse cards", color = Ink)
+            }
+        }
+        // Preserve the familiar three-card row at ordinary text sizes.
+        // Give each course a full-width target when text would crowd the row.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val courses = listOf(
                 CrossroadsCourse.QUICK_ID to "Quick",
                 CrossroadsCourse.CLASSIC_ID to "Classic",
                 CrossroadsCourse.LONG_ID to "Long"
-            ).forEach { (id, label) ->
-                HomeCourseCard(
-                    id = id, label = label,
-                    selected = selectedCourseId == id,
-                    onClick = { onCourseChange(id) },
-                    modifier = Modifier.weight(1f)
-                )
+            )
+            if (swipeCourses) {
+                HomeCourseCarousel(courses, selectedCourseId, onCourseChange)
+            } else if (maxWidth.value / fontScale < 228f) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    courses.forEach { (id, label) ->
+                        HomeCourseCard(
+                            id = id, label = label,
+                            selected = selectedCourseId == id,
+                            onClick = { onCourseChange(id) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    courses.forEach { (id, label) ->
+                        HomeCourseCard(
+                            id = id, label = label,
+                            selected = selectedCourseId == id,
+                            onClick = { onCourseChange(id) },
+                            modifier = Modifier.weight(1f), compact = true
+                        )
+                    }
+                }
             }
         }
         if (BuildConfig.DEBUG && (regionalCourseId != null || convergenceCourseId != null)) {
@@ -387,19 +491,23 @@ internal fun CrossroadsHomeScreen(
         )
         // The menu's next decision is Start. All secondary controls are
         // reachable but no longer make its first screen a long settings form.
-        HomeSectionHeading("More ways to play")
+        HomeSectionHeading("At the lodge")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { showGuide = true },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
-                Text("How to play", textAlign = TextAlign.Center)
-            }
-            OutlinedButton(onClick = { showExtraOptions = !showExtraOptions },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
-                Text(if (showExtraOptions) "Hide options" else "More options", textAlign = TextAlign.Center)
-            }
+            TabletopUtilityButton(
+                text = "How to play", onClick = { showGuide = true },
+                modifier = Modifier.weight(1f)
+            )
+            TabletopUtilityButton(
+                text = if (showExtraOptions) "Hide options" else "More options",
+                onClick = { showExtraOptions = !showExtraOptions },
+                modifier = Modifier.weight(1f),
+                icon = if (BuildConfig.DEBUG) TabletopIconArt.SETTINGS else null
+            )
         }
+        TabletopUtilityButton(
+            text = "Music Corner & sound", onClick = onAudioSettings,
+            modifier = Modifier.fillMaxWidth()
+        )
         if (BuildConfig.DEBUG) {
         Text("Nearby · Two phones on the same Wi-Fi", style = MaterialTheme.typography.bodySmall,
             color = Muted)
@@ -516,8 +624,10 @@ internal fun CrossroadsHomeScreen(
         }
         }
         HomeSectionHeading("Local progress")
-        OutlinedButton(onClick = { showAbout = true },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("About & data") }
+        TabletopUtilityButton(
+            text = "About & data", onClick = { showAbout = true },
+            modifier = Modifier.fillMaxWidth()
+        )
         TabletopPanel(
             color = Color(0xFFEAE1CA),
             modifier = Modifier.fillMaxWidth(),
@@ -657,7 +767,8 @@ internal fun CrossroadsHomeScreen(
                                 showAppearancePicker = false
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -695,7 +806,7 @@ internal fun CrossroadsHomeScreen(
                     Text("SAVING YOUR PROGRESS", color = Ink,
                         fontWeight = FontWeight.SemiBold)
                     Text("Current offline matches and your local win and match counts are stored on this device. No account or cloud sync is required. Clearing app storage or uninstalling can erase this progress.")
-                    Text("Make a portable backup before switching from QA to the public app. Choose a safe location for the JSON file; it is readable text, not an encrypted backup.")
+                    Text("Make a portable backup before changing devices or reinstalling the app. Choose a safe location for the JSON file; it is readable text, not an encrypted backup.")
                     OutlinedButton(
                         onClick = { showAbout = false; onExportProgress() },
                         modifier = Modifier.fillMaxWidth()

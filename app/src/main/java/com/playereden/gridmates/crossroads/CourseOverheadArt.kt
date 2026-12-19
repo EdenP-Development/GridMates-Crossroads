@@ -12,7 +12,7 @@ import com.playereden.crossroads.core.DecisionLab
 import kotlin.math.min
 
 internal enum class CourseOverheadStyle {
-    BROOKSIDE, WOVEN, CEDARWOOD, REGIONAL;
+    BROOKSIDE, WOVEN, CEDARWOOD, REGIONAL, CONVERGENCE;
 
     companion object {
         fun forBoard(id: String): CourseOverheadStyle? = when (DecisionLab.baseId(id)) {
@@ -20,6 +20,7 @@ internal enum class CourseOverheadStyle {
             "woodland_woven_trail_v02" -> WOVEN
             "woodland_cedarwood_long_v01" -> CEDARWOOD
             CrossroadsCourse.REGIONAL_ID -> REGIONAL
+            CrossroadsCourse.CONVERGENCE_ID -> CONVERGENCE
             else -> null
         }
     }
@@ -34,6 +35,20 @@ internal object CourseOverheadScenery {
         if (nodes.isEmpty()) return emptyList()
         val proposed = when (style) {
             CourseOverheadStyle.WOVEN -> return emptyList()
+            CourseOverheadStyle.CONVERGENCE -> buildList {
+                // This preview has a distinct graph. Sample its own open spaces,
+                // without borrowing original Woven landmarks or water crossings.
+                for (row in 0..9) for (col in 0..9) {
+                    val x = .07f + col * .095f
+                    val y = .07f + row * .095f
+                    val choices = when {
+                        x < .34f -> listOf(EnvironmentSprite.FLOWERS, EnvironmentSprite.BUSH, EnvironmentSprite.OAK)
+                        x < .70f -> listOf(EnvironmentSprite.FIR_GROVE, EnvironmentSprite.FIR, EnvironmentSprite.ROCK)
+                        else -> listOf(EnvironmentSprite.COTTAGE, EnvironmentSprite.ORCHARD, EnvironmentSprite.FLOWERS)
+                    }
+                    add(p(x, y, choices[(row * 7 + col * 3 + row / 3) % choices.size]))
+                }
+            }
             CourseOverheadStyle.BROOKSIDE -> listOf(
                 p(.17f,.064f,EnvironmentSprite.MEADOW_CLEARING),
                 p(.398f,.182f,EnvironmentSprite.OAK),
@@ -102,6 +117,7 @@ internal object CourseOverheadScenery {
                     kotlin.math.hypot(a.x-b.x,a.y-b.y) < .09f
                 }) continue
                 add(a)
+                if (style == CourseOverheadStyle.CONVERGENCE && size >= 32) break
             }
         }
     }
